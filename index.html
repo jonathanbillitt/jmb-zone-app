@@ -1818,7 +1818,7 @@ const FAULTS = [[0x01,"OCP"],[0x02,"TEMP"],[0x04,"TEMP B"],[0x08,"SHORT"],
 let dev=null, cmdChar=null, stateChar=null, authed=false, authTimer=null;
 // Bump on every deploy — shown in Setup, the fastest way to spot a stale
 // cached copy on a phone.
-const APP_VER="2026-11-22g.remote";
+const APP_VER="2026-11-26a.ahead";
 // Over-current ceiling in amps, from the controller's fitted-shunt key (SH):
 // 6.5 A on 10 mΩ boards (sense chain clips at 6.59 A), 6.75 A on 5 mΩ.
 function ocpCapA(){ return (typeof kv!=="undefined" && kv.SH==="5") ? 6.75 : 6.5; }
@@ -4631,10 +4631,11 @@ function fxCompute(fx, idx, t, s, vdt, now, sp, sprMs){
     sun=Math.max(0,Math.min(1,sun)); return hsv(214-16*sun,0.05+0.11*(1-sun),0.30+0.70*sun); }
   // Intensity-only (FW-86): the LEVEL as r = g = b; fxTick lays it over the port's own colour.
   case 22:{ // Dim Snap (was Dim Chase): one port lit per beat in turn (a one-port unit flashes on every beat);
-    // full for 35 % of the step, a squared fall to dark by 70 %. Beat clock, no spread.
+    // full for 35 % of the step, a squared fall to dark by 60 % (was 70 %; Jonathan 2026-11-26:
+    // "just a slightly faster decay on the snap", firmware 2914175). Beat clock, no spread.
     const n=fxChaseN||1, pos=fxBeatPos(s,now,sp,0,sprMs), st=Math.floor(pos), f=Math.fround(pos-st);
     let v=0;
-    if((st%n)===(idx%n)){ if(f<0.35) v=1; else if(f<0.70){ const q=1-(f-0.35)/0.35; v=q*q; } }
+    if((st%n)===(idx%n)){ if(f<0.35) v=1; else if(f<0.60){ const q=1-(f-0.35)/0.25; v=q*q; } }
     return [v,v,v]; }
   case 23:{ // Dim Random: each port pulses on its own, a raised-cosine rise and fall of random
     // height and length, then a random dark gap; the first gap is random too.
@@ -5779,10 +5780,27 @@ const WC_VERDICT=[
 // Is there actually an update to install? The controller's build id against the
 // published one. A controller too old to report FWB is certainly behind, so it
 // counts as an update; without a manifest we cannot know, so we claim nothing.
+// A controller AHEAD of the published firmware (a bench build; Firmware lane 2026-11-26: 3.3.0 on
+// the bench while 3.2.0 is published) is never offered the published one: that would be a downgrade.
+// Versions compare first (FW=3.3.0 > 3.2.0); on the same version the build date breaks the tie (build
+// ids end -YYYYMMDD). Anything that doesn't parse claims nothing, so the old build-id rule stands.
+// Rollback is separate and unchanged.
+function verParts(v){ const m=/^(\d+)\.(\d+)(?:\.(\d+))?/.exec(String(v||"").trim());
+  return m ? [+m[1],+m[2],+(m[3]||0)] : null; }
+function buildDate(b){ const m=/-(\d{8})$/.exec(String(b||"")); return m ? +m[1] : 0; }
+function ctrlAhead(){
+  if(!otaManifest || !otaManifest.build || !kv.FWB || kv.FWB===otaManifest.build) return false;
+  const a=verParts(kv.FW), b=verParts(otaManifest.version);
+  if(!a || !b) return false;
+  for(let i=0;i<3;i++) if(a[i]!==b[i]) return a[i]>b[i];
+  const da=buildDate(kv.FWB), db=buildDate(otaManifest.build);
+  return !!(da && db && da>db);
+}
 function ctrlUpdateAvailable(){
   if(!otaManifest || !otaManifest.build) return false;
   const running = kv.FWB || "";
   if(!running) return true;                 // predates FWB — definitely older
+  if(ctrlAhead()) return false;             // newer than the published build: nothing to install
   return running !== otaManifest.build;
 }
 // The port module has its own image: compare the published CRC with the one
@@ -5790,6 +5808,7 @@ function ctrlUpdateAvailable(){
 function portUpdateAvailable(){
   const info = otaManifest && otaManifest.stm_port;
   if(!info || !(stmCaps()&1)) return false;
+  if(ctrlAhead()) return false;             // the published set is older as a whole: no port image either
   const have = (kv.SPC||"").toLowerCase().replace(/^0+/,"");
   // A sealed port file's crc32 is of the file sent; the unit reports the CRC of the image it
   // stored, so compare with image_crc32 when the manifest carries it (FW-72).
@@ -6410,6 +6429,9 @@ function renderOta(){
             +" · "+Math.round(otaManifest.size/1024)+" KB"
             +(running ? " — this controller is running "+running+"."
                       : " — this controller predates build reporting.")
+          : ctrlAhead()
+            ? "This controller is ahead of the published firmware: it runs "+kv.FW+" (build "+running
+              +"), the published one is "+otaManifest.version+". Nothing to install."
           : "This controller is running the published build ("+otaManifest.build
             +")"+(portUpdateAvailable()?" — a newer port module image is available.":". Nothing to install.");
       { const blk=ok && otaSealBlock();
