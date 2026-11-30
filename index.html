@@ -332,6 +332,16 @@
              align-items:flex-start; justify-content:center; z-index:10;
              padding-top:max(24px,6vh); overflow-y:auto; }
   #cfOv { z-index:12; }
+  /* askConfirm picks (Apply's "what passes on", user 2026-11-30): a row each, the values it would
+     set beside it (they wrap, never cut off), on by default; an unticked row dims. */
+  #cfPicks { margin-top:12px; text-align:left; }
+  #cfPicks .cfpick { display:flex; align-items:center; gap:10px; padding:8px 0;
+                     border-top:1px solid var(--line); cursor:pointer; }
+  #cfPicks .cfpick b { width:58px; flex:none; font-size:13px; }
+  #cfPicks .cfpick .pv { flex:1; min-width:0; text-align:left; line-height:1.35; }
+  #cfPicks .cfpick.off b, #cfPicks .cfpick.off .pv { opacity:.4; }
+  #cfPicks .cfpick.lock { cursor:default; }
+  #cfPicks .cfpick.lock .toggle { opacity:.55; }
   /* Three answers do not fit one row at phone width without wrapping inside
      the buttons, so a dialog with a third answer stacks them full width,
      the primary answer on top, Cancel at the bottom. */
@@ -1173,6 +1183,11 @@
       Both drive all ports and override every source, including live DMX, until Off.</div>
       <div class="mini" id="wireChk" data-help style="margin-top:10px;white-space:pre-line;
            border-top:1px solid var(--line);padding-top:10px"></div>
+      <!-- Hide / Show the measured results (user, 2026-11-30: "option to hide test sequence results").
+           A new measurement shows them again; a wiring fault always shows. -->
+      <div class="ctlrow hidden" id="wireResRow" style="margin-top:8px">
+        <button id="btnWireHide" style="flex:none;padding:6px 14px">Hide results</button>
+      </div>
       <div class="ctlrow hidden" id="wireFaultRow" style="margin-top:8px">
         <button id="btnWireClear" class="danger">Clear wiring fault &amp; re-enable</button>
       </div>
@@ -1376,7 +1391,9 @@
         <label class="toggle"><input type="checkbox" id="chArm"><span></span></label>
         <span class="mini" id="chArmStat" style="margin:0"></span>
       </div>
-      <div class="mini" id="chArmHint">Blackout, Full, Send settings and a Universe patch reach every Remote
+      <!-- data-help: an explanation, so it sits behind the hand and goes with the Helper off
+           (user, 2026-11-30: "crmx explanations persist when the helper is off"). -->
+      <div class="mini" id="chArmHint" data-help>Blackout, Full, Send settings and a Universe patch reach every Remote
       unit down the DMX line. Set each unit to Remote here or on its panel (Sources → <b>Remote</b>); it stays on.</div>
     </div>
     <!-- Files: the settings file and the documents, one card, under CRMX so
@@ -1518,6 +1535,7 @@
 <div id="cfOv" class="hidden"><div class="box">
   <b id="cfTitle"></b>
   <div class="mini" id="cfMsg" style="white-space:pre-line;text-align:left;margin-top:8px"></div>
+  <div id="cfPicks" class="hidden"></div>   <!-- askConfirm's optional picks: what the action sets -->
   <div class="ctlrow" style="margin-top:16px">
     <button id="cfNo" style="flex:1">Cancel</button>
     <button id="cfAlt" class="hidden" style="flex:1">—</button>   <!-- a third answer, when askConfirm is given one -->
@@ -1763,7 +1781,17 @@ function swatchMix(m,lv){
 }
 // Channels per personality (index = PE). The whole footprint must fit the
 // universe, so the last legal start address is 513 - footprint (10ch → 503).
-const PERS_CH = [3,6,2,4,10,1,2, 4,8,5,10,12,14, 5,5,5,5, 8];   // customs: five until a preset says otherwise; 17 CW/WW FX
+const PERS_CH = [3,6,2,4,12,1,2, 4,8,5,10,14,16, 5,5,5,5, 10];   // customs: five until a preset says otherwise; 17 CW/WW FX
+// The FX footprints moved in firmware 3.4.0 (FW-105, Jonathan "all expansions add on to existing"):
+// each FX mode is its 16-bit colour mode plus Dim, Dim fine, Effect, Speed, Strobe, Control. The
+// table above is 3.4.0's (tools/test_contract.py checks it); a controller on older firmware keeps
+// its own counts, so Seq, the address clamp and the clash marks match the unit that is connected.
+const PERS_CH_FX_34={4:12, 11:14, 12:16, 17:10}, PERS_CH_FX_OLD={4:10, 11:12, 12:14, 17:8};
+function persChSync(){
+  const v=!demoOn && verParts(kv.FW), old=!!v && (v[0]<3 || (v[0]===3 && v[1]<4));
+  const t=old?PERS_CH_FX_OLD:PERS_CH_FX_34; for(const k in t) PERS_CH[k]=t[k];
+  fxBeat.top8=!old;                       // 3.4.0's 8× Speed band (230–255); older units run 4× to 255
+}
 // Display order for the Mode list (user, 2026-10-01, chore 24): grouped by
 // type, each type in channel order — Dim, CW/WW, RGB, RGBW, RGBWA, then the
 // four customs. The list numbers follow this order and are the RDM personality
@@ -1818,7 +1846,7 @@ const FAULTS = [[0x01,"OCP"],[0x02,"TEMP"],[0x04,"TEMP B"],[0x08,"SHORT"],
 let dev=null, cmdChar=null, stateChar=null, authed=false, authTimer=null;
 // Bump on every deploy — shown in Setup, the fastest way to spot a stale
 // cached copy on a phone.
-const APP_VER="2026-11-26a.ahead";
+const APP_VER="2026-11-30e.beat8";
 // Over-current ceiling in amps, from the controller's fitted-shunt key (SH):
 // 6.5 A on 10 mΩ boards (sense chain clips at 6.59 A), 6.75 A on 5 mΩ.
 function ocpCapA(){ return (typeof kv!=="undefined" && kv.SH==="5") ? 6.75 : 6.5; }
@@ -2539,8 +2567,25 @@ function askConfirm(msg,opt){
     if(o.alt){ a.textContent=o.alt; a.className="primary"; } else a.classList.add("hidden");
     n.className=o.alt?"danger":"";
     a.parentNode.classList.toggle("stack",!!o.alt);
+    // Optional picks (o.picks=[{k,label,on,lock}], o.pickVal(k,state) = the values beside each row;
+    // user 2026-11-30: "all options highlighted then you can turn off what you dont want to pass
+    // on"): one row per thing the action sets, the ticks land in o.state, OK greys with none ticked.
+    const pk=$("cfPicks");
+    if(o.picks){
+      o.state={}; o.picks.forEach(r=>o.state[r.k]=!!r.on);
+      pk.innerHTML=o.picks.map(r=>`<label class="cfpick${r.lock?" lock":""}" data-k="${r.k}"><b>${esc(r.label)}</b>`
+        +`<span class="pv"></span><span class="toggle sm"><input type="checkbox"${r.on?" checked":""}${r.lock?" disabled":""}><span></span></span></label>`).join("");
+      const paint=()=>{
+        pk.querySelectorAll(".cfpick").forEach(row=>{ const k=row.dataset.k;
+          row.classList.toggle("off",!o.state[k]);
+          row.querySelector(".pv").textContent=o.pickVal?o.pickVal(k,o.state):""; });
+        y.disabled=!Object.values(o.state).some(Boolean); };
+      pk.querySelectorAll("input").forEach(inp=>inp.onchange=()=>{ o.state[inp.closest(".cfpick").dataset.k]=inp.checked; paint(); });
+      paint(); pk.classList.remove("hidden");
+    } else pk.classList.add("hidden");
     $("cfOv").classList.remove("hidden");
     const done=v=>{ $("cfOv").classList.add("hidden"); a.classList.add("hidden"); a.parentNode.classList.remove("stack");
+                    pk.classList.add("hidden"); y.disabled=false;
                     y.onclick=n.onclick=a.onclick=null; cfCancel=null; res(v); };
     cfCancel=()=>done(false);
     y.onclick=()=>done(true); n.onclick=()=>done(false); a.onclick=()=>done("alt");
@@ -2730,6 +2775,7 @@ function onState(str){
     if(/^SC\d+$/.test(k)){ (scCycle||(scCycle={}))[+k.slice(2)]=v; continue; }   // a scene list record
     if(/^P\d+$/.test(k)) pstr[k]=v; else { kv[k]=v; cycKeys.add(k); }
   }
+  if("FW" in kv) persChSync();            // FX footprints by this unit's firmware (3.4.0 moved them)
   scState();                              // controller scenes: list, active, Follow
   const n=+(kv.PORTS||0);
   while(ports.length<n) ports.push({});
@@ -3187,7 +3233,7 @@ function buildCard(p){
           <button id="fanC${p}" class="flowbtn">Universe</button>
         </div>
         <div class="mini">Address, head and mode are the desk patch. The label names the port across the app.</div>
-        <div class="mini">Apply patches the later ports from this address: Seq by footprint, Offset every so many channels (blank = automatic). It asks if the Mode follows.</div>
+        <div class="mini">Apply patches the later ports from this address: Seq by footprint, Offset every so many channels (blank = automatic). DMX, head, mode and label all pass on; untick any to keep.</div>
         <div class="mini">Universe carries the patch on to every Remote unit down the line, each following on from the last.</div>
       </div>
       <div class="psheet rows" id="psOut${p}" data-title="Port ${p} · Output">
@@ -3403,14 +3449,15 @@ function buildCard(p){
 
 // The Speed wheel's read-out, the same as the panel (effects.h fx_speed_text; Jonathan 2026-11-22: "keep speed scale
 // uniform and logical"): × the designed tempo. 0 stops a look (Strobe and Police: Off). On a unit with the beat clock
-// (TAPV) a beat effect shows its musical band, ¼× … 4× of the tempo, or flashes per beat on Strobe; everything else the
+// (TAPV) a beat effect shows its musical band, ¼× … 8× of the tempo, or flashes per beat on Strobe; everything else the
 // multiplier its clock runs at, 8^((v-128)/127): 0.13× … 1.0× (128) … 8.0×. DMX stays 0–255.
 function fxSpeedText(p,v){
   const x=+((ports[p-1]||{}).X||0);
   if(v===0) return (x===13||x===14) ? "Off" : "Stop";
   if(kv.TAPV==="1" && FX_BEAT_FX.has(x)){
     if(x===13) return fxStrobePerBeat(v)+"/beat";
-    return {0.25:"¼×",0.5:"½×",1:"1×",2:"2×",4:"4×"}[fxBeatMult(v)];
+    const bm=fxBeatMult(v);
+    return {0.25:"¼×",0.5:"½×",1:"1×",2:"2×",4:"4×",8:"8×"}[x===14?Math.min(4,bm):bm];   // Police stops at 4×
   }
   const m=Math.fround(Math.pow(8,(v-128)/127));          // rounded half up in integers, as fx_speed_text
   if(m<0.995){ const c=Math.floor(m*100+0.5); return Math.floor(c/100)+"."+String(c%100).padStart(2,"0")+"×"; }
@@ -4449,7 +4496,9 @@ const fxBeat={ms:FX_DESIGN_BEAT_MS, anchor:0, bpm:128, taps:[]};
 const fxBeatClamp=ms=>Math.max(250,Math.min(1000,ms));   // 240 … 60 BPM
 const FX_BEAT_FX=new Set([7,13,14,15,16,22,24]);         // Club, Strobe, Police, Pulse, Party, Dim Snap, Dim Fade
 let fxChaseN=1;                                          // g_fx_chase_n: the ports Dim Snap / Dim Fade step across
-const fxBeatMult=sp=>sp===0?0:sp<=51?0.25:sp<=102?0.5:sp<=153?1:sp<=204?2:4;   // fx_beat_mult
+// fx_beat_mult. 8× at 230–255 from firmware 3.4.0 (Jonathan 2026-11-30: "a faster option above the current");
+// fxBeat.top8 is false on an older unit (persChSync), whose 4× runs to 255.
+const fxBeatMult=sp=>sp===0?0:sp<=51?0.25:sp<=102?0.5:sp<=153?1:sp<=204?2:(sp<=229||fxBeat.top8===false)?4:8;
 function fxBeatsRaw(now,pf,mult,sprMs){                   // fx_beats_raw
   return (Math.max(0,now-fxBeat.anchor)+pf*sprMs)/fxBeat.ms*mult;
 }
@@ -4460,7 +4509,7 @@ function fxBeatPos(s,now,sp,pf,sprMs){                    // fx_beat_pos: speed 
 function fxStrobePerBeat(sp){                             // 1 … 16 per beat, at most 30 a second
   let d=4*fxBeatMult(sp); while(d>1 && d*1000/fxBeat.ms>30) d*=0.5; return d;
 }
-const fxPoliceCycleMs=sp=>{ const m=fxBeatMult(sp); return m>0?2*fxBeat.ms/m:0; };
+const fxPoliceCycleMs=sp=>{ const m=Math.min(4,fxBeatMult(sp)); return m>0?2*fxBeat.ms/m:0; };   // Police stops at 4×
 function fxBeatSetMs(ms,now){                             // fx_set_beat_ms: retime, keep the beat position
   ms=fxBeatClamp(ms);
   const pos=Math.max(0,now-fxBeat.anchor)/fxBeat.ms, frac=pos-Math.floor(pos);
@@ -4568,7 +4617,7 @@ function fxCompute(fx, idx, t, s, vdt, now, sp, sprMs){
     if(k!==s.p2){ s.p2=k; s.p1=onP; }                     // the next division: a flash
     const on=s.p1>0; if(s.p1) s.p1--;
     return on?[1,1,1]:[0,0,0]; }
-  case 14:{ // Police on the beat: a six-flash cycle per two beats at 1×, ¼× … 4× by
+  case 14:{ // Police on the beat: a six-flash cycle per two beats at 1×, ¼× … 4× (the 8× band runs 4×) by
     // the Speed band; odd ports half a cycle out. Speed 0 = off.
     if(sp===0){ s.n=0; return [0,0,0]; }
     const cyc=Math.fround(fxPoliceCycleMs(sp)), sc=Math.fround(cyc/1000);
@@ -5877,6 +5926,7 @@ function renderLink(){
 
 const WC_COLOUR={R:"red",G:"green",B:"blue",W:"white",A:"amber"};
 const WC_OUT=["R","G","B","W","A"];
+let wcHidSig=(()=>{ try{ return localStorage.getItem("jmbWcHide")||""; }catch(_){ return ""; } })();   // the results the user hid
 function renderWiring(){
   const el=$("wireChk"); if(!el) return;
   const A=x=>(x/1000).toFixed(2)+"A";
@@ -5902,12 +5952,26 @@ function renderWiring(){
   }
   const body = rows.length ? rows.join("\n\n")
     : "Run Step for one full cycle. Each output's current is measured and compared here — relative, so a short off-cut works too.";
-  el.textContent = faults.length ? faults.join("\n\n")+"\n\n"+body : body;
+  // Hide results (user, 2026-11-30): hidden until a different measurement arrives or Show is
+  // tapped. A latched wiring fault is never hidden: the port is off until it is cleared.
+  // (style.display, not the class: the helper hand owns this note's "hidden".)
+  const hid=!!rows.length && wcHidSig===wcSig();
+  el.textContent = faults.length ? faults.join("\n\n")+(hid?"":"\n\n"+body) : body;
   el.style.color = faults.length ? "var(--bad)" : "";
+  el.style.display = hid && !faults.length ? "none" : "";
   if(rows.length || faults.length) reveal("wireChk");   // results are status, not help
+  const rr=$("wireResRow");
+  if(rr){ rr.classList.toggle("hidden", !rows.length); $("btnWireHide").textContent=hid?"Show results":"Hide results"; }
   const row=$("wireFaultRow");
   if(row) row.classList.toggle("hidden", !faults.length);
 }
+// The readings as they came (WC1…WC8): a new Step run changes them, which shows the results again.
+function wcSig(){ const s=[]; for(let p=1;p<=8;p++){ const v=kv["WC"+p]; if(v) s.push(p+":"+v); } return s.join("|"); }
+$("btnWireHide").onclick=()=>{
+  const now=wcHidSig===wcSig() ? "" : wcSig();
+  wcHidSig=now; try{ localStorage.setItem("jmbWcHide",now); }catch(_){}
+  renderWiring();
+};
 $("btnWireClear").onclick=async()=>{
   if(!await askConfirm("The port is re-enabled and the measurement is discarded. "
     +"If the wiring is still crossed it will latch again next time you run "
@@ -5959,7 +6023,7 @@ function applyTempo(bpm){
   $("fxBpm").value = bpm;
   send("BPM=" + bpm);
   // A unit with the beat clock retimes without a jump and leaves Speed alone:
-  // there Speed picks ¼× … 4× of the tempo, so moving it would change the look.
+  // there Speed picks ¼× … 8× of the tempo, so moving it would change the look.
   if (kv.TAPV === "1") {
     fxBeatSetMs(60000 / bpm, performance.now()); fxBeat.bpm = bpm;
     $("fxTapHint").textContent = `${bpm} BPM` + (bpm === FX_BASE_BPM ? " (the designed tempo)" : "");
@@ -6667,6 +6731,23 @@ async function runFullUpdate(ctrlOnly){
 }
 async function runFullUpdateOnce(ctrlOnly){
   if(!otaManifest||!otacChar||!otadChar) return;
+  // Re-read the published firmware AT THE TAP (2026-11-30, Jonathan: "i just flashed from the app
+  // and it reverted the firmware"): a page open since before a publish still held the previous
+  // list, so it sent the previous build over a newer one. Everything below decides on what is
+  // published now; a unit ahead of it is offered nothing (ctrlAhead).
+  await loadOtaManifest();
+  if(!otaManifest){
+    setOtaMsg("Couldn't check the published firmware"+(otaManifestErr?" ("+otaManifestErr+")":"")
+      +", so nothing was sent. Check the connection and try again.");
+    return;
+  }
+  { const blk=otaSealBlock(); if(blk){ setOtaMsg(blk); return; } }
+  if(!otaUpdateAvailable()){
+    setOtaMsg(ctrlAhead()
+      ? "This controller is ahead of the published firmware ("+otaManifest.version+"), so nothing was sent."
+      : "This controller already runs the published firmware ("+otaManifest.version+"). Nothing to install.");
+    return;
+  }
   // Not cleared to "" — the link has been dropping AT the confirm prompt, and an
   // empty phase means the disconnect handler stashes nothing.
   otaSetPhase("waiting for you to confirm the update");
@@ -7382,9 +7463,17 @@ function pcPaintSet(p,m){
   put("pvHead"+p, `Head ${m.H??0}`);
   { const bh=$("pbH"+p); if(bh) bh.textContent=String(m.H??0); }
   const slot=(m.PW??0)-3, c=slot>=0?pwCustom(slot):null;
-  put("pvCrv"+p, CRV_NAMES[m.CV??0]||"Linear");
+  // DSK (firmware 3.4.0): the desk's Control channel holds this port's PWM (bit 1) or curve (bit 2),
+  // live only, back to the app/panel setting at power-up; PW / CV already show what is running.
+  // Choosing one here ends the hold (the firmware does it).
+  const dk=+(String(kv.DSK||"").split(",")[p-1]||0);
+  const DESK_T="Set by the desk's Control channel: live only, back to this setting at power-up. Choosing one here ends it.";
+  put("pvCrv"+p, (CRV_NAMES[m.CV??0]||"Linear")+(dk&2?" · desk":""), dk&2?"warn":"");
   const pf=+(m.PF||0), old=((!!c && pf<PORT_FW_CUSTOM) || (PWM_NEEDS_29(m.PW??0) && pf<PORT_FW_SCRAMBLED)) && m.O===1;
-  put("pvPwm"+p, old ? "Camera 15.6 kHz" : pwName(m), old?"warn":"");
+  put("pvPwm"+p, (old ? "Camera 15.6 kHz" : pwName(m))+(dk&1?" · desk":""), old||dk&1?"warn":"");
+  { const ec=$("pvCrv"+p), ep=$("pvPwm"+p);   // "· desk" may take a second line: the value is never cut off
+    if(ec){ ec.title=dk&2?DESK_T:""; ec.style.whiteSpace=dk&2?"normal":""; }
+    if(ep){ ep.title=dk&1?DESK_T:""; ep.style.whiteSpace=dk&1?"normal":""; } }
   put("pvOcp"+p, `Limit ${((m.OC??ocpCapA()*1000)/1000).toFixed(2)} A`);
   put("pvOt"+p, `Trip ${m.OT??80} °C`);
   const flt=(m.F||0)!==0;
@@ -7421,59 +7510,100 @@ function fanStepPaint(p){
       f.value=n?String(n):""; send(`OFSU=${n}`); kv.OFSU=String(n); if(n) kv.OFS=String(n); toast(n?`Offset every ${n} channels`:"Offset step: automatic"); }); }
   if(document.activeElement!==f){ const u=+(kv.OFSU||0); f.value=u?String(u):""; f.placeholder=String(fanStride()); }
 }
-// chain=true also sends the patch on down the DMX line (CHPATCH baton: the
-// next address and head after this unit's last port, the mode, and the Mode
-// to set or -1): every unit armed to Listen applies it to all its ports from
-// port 1, disarms, and relays its own next. Firmware with the baton reports
-// CHP=1; the Chain button is greyed until then.
-async function fanOut(p,chain){
-  const n=ports.length, mode=+(kv.AM||0);
-  if(!ports[p-1] || p>=n) return;
-  let cur=ports[p-1], a=+(cur.A||1), h=+(cur.H||0);
-  // Mode too? (user, 2026-10-02): the pop-up asks whether the later ports
-  // also take this port's Mode. With it, each port is set to the Mode first,
-  // so Seq follows on by that footprint and the address clamp is right.
-  const pe0=cur.PE||0, cp0=isCustPe(pe0)?cpdOf(pe0-12):null;
-  const modeName=cp0?cp0.name:(PERS_NAMES[pe0]||"this Mode");
-  const list=p+1===n?`port ${n}`:`ports ${p+1}–${n}`;
-  const ans=await askConfirm(`DMX address and head from port ${p}, ${AMODES[mode]||"Same"}.`+(chain?(uJoin()?" Remote units down the line follow on; each holds its DMX thru for about a second while it passes.":" Armed units down the line follow on."):"")+` Set their Mode to ${modeName} as well?`,
-                             {title:chain?`Patch ${list} and the universe`:`Patch ${list}`, ok:"DMX + Mode", alt:"DMX only"});
-  if(ans===false) return;
-  const withMode=ans===true;
-  const stride=fanStride(), done=[];
+// Label on the later ports (user 2026-11-30: "DMX, Mode, Head Number, Name"): Same copies it;
+// Seq and Offset number on — "Truss 1" gives "Truss 2", "Truss 3"; "Wall" gives "Wall 2", "Wall 3".
+// Trimmed so the number always fits the 16 characters.
+function fanLabel(base,k,mode){
+  if(!base || mode===0) return base;
+  const m=/^(.*?)(\d+)$/.exec(base);
+  const num=String((m?+m[2]:1)+k).padStart(m?m[2].length:1,"0"), room=16-num.length;
+  const stem=m?m[1]:base+" ";
+  return (stem.length<=room ? stem : m ? stem.slice(0,room) : base.slice(0,room-1)+" ")+num;
+}
+// What Apply sets on each later port for the picks given: the preview and the writes share it.
+// The address and head run on whether or not they are written, so a later pick reads the same.
+// A port on a custom preset keeps its own channels: no address, the rest as picked.
+function fanPlan(p,pk){
+  const n=ports.length, mode=+(kv.AM||0), stride=fanStride();
+  const src=ports[p-1], pe0=src.PE||0, rows=[];
+  let cur=src, a=+(src.A||1), h=+(src.H||0);
   for(let i=p+1;i<=n;i++){
-    const m=ports[i-1], pe=withMode?pe0:(m.PE||0);
-    if(withMode && (m.PE||0)!==pe0) await send(`P${i}.PERS=${pe0}`);
+    const m=ports[i-1], pe=pk.mode?pe0:(m.PE||0);
     if(mode===1){ const ch=portChans(cur); if(ch.length) a=ch[ch.length-1]+1; }
     else if(mode===2) a+=stride;
     if(mode!==0) h=(h+1)%10000;
-    if(isCustPe(pe) && cpdOf(pe-12)){                 // on a preset: its own channels, Address unused
-      if(withMode){ await send(`P${i}.HEAD=${h}`); done.push("preset"); }
-      cur={PE:pe,A:+(m.A||1)}; continue; }
+    const r={i, pe:pk.mode&&(m.PE||0)!==pe0?pe0:null, head:pk.head?h:null,
+             label:pk.label?fanLabel(src.L||"",i-p,mode):null, addr:null};
+    if(isCustPe(pe) && cpdOf(pe-12)){ r.preset=true; cur={PE:pe,A:+(m.A||1)}; rows.push(r); continue; }
     const aa=Math.max(1,Math.min(maxAddr(pe),a));
-    await send(`P${i}.ADDR=${aa}`); await send(`P${i}.HEAD=${h}`);
-    cur={PE:pe,A:aa}; a=aa; done.push(aa);
+    if(pk.dmx) r.addr=aa;
+    cur={PE:pe,A:aa}; a=aa; rows.push(r);
   }
-  // The chain baton carries what the NEXT unit's port 1 should take.
+  // The universe baton carries what the NEXT unit's port 1 should take.
+  let na=a, nh=h;
+  if(mode===1){ const ch=portChans(cur); if(ch.length) na=ch[ch.length-1]+1; }
+  else if(mode===2) na=a+stride;
+  if(mode!==0) nh=(h+1)%10000;
+  return {rows, mode, pe0, na:Math.max(1,Math.min(512,na)), nh};
+}
+// chain=true also sends the patch on down the DMX line (CHPATCH baton: the
+// next address and head after this unit's last port, the mode, and the Mode
+// to set or -1): every Remote unit applies it to all its ports from port 1
+// and relays its own next. Firmware with the baton reports CHP=1; the
+// Universe button is greyed until then.
+async function fanOut(p,chain){
+  const n=ports.length, mode=+(kv.AM||0);
+  if(!ports[p-1] || p>=n) return;
+  const src=ports[p-1], pe0=src.PE||0, cp0=isCustPe(pe0)?cpdOf(pe0-12):null;
+  const modeName=cp0?cp0.name:(PERS_NAMES[pe0]||"this Mode");
+  const list=p+1===n?`port ${n}`:`ports ${p+1}–${n}`;
+  const lbl0=src.L||"";
+  // What passes on (user, 2026-11-30): every row on, untick what should stay as it is. The
+  // universe baton always carries the address and head (CHPATCH has no "leave it"), so on
+  // Universe those two are fixed on; the label is this unit's ports only.
+  const uni=chain && kv.CHP==="1";
+  const picks=[{k:"dmx",label:"DMX",on:true,lock:uni},
+               {k:"head",label:"Head",on:true,lock:uni},
+               {k:"mode",label:"Mode",on:true},
+               {k:"label",label:"Label",on:!!lbl0,lock:!lbl0}];
+  const join=a=>a.length?a.join(" · "):"—";
+  const pickVal=(k,st)=>{   // the values each row would set, shown ticked or not (an unticked row dims)
+    const pl=fanPlan(p,{...st,dmx:true,head:true,label:true});
+    if(k==="dmx")   return join(pl.rows.map(r=>r.preset?"preset":r.addr))+(uni?` · universe from ${pl.na}`:"");
+    if(k==="head")  return join(pl.rows.map(r=>r.head))+(uni?` · universe from ${pl.nh}`:"");
+    if(k==="mode")  return modeName+(uni?" · universe too":"");
+    if(k==="label") return lbl0 ? join(pl.rows.map(r=>r.label))+(uni?" · this unit only":"") : `port ${p} has no label`;
+    return "";
+  };
+  const o={title:chain?`Patch ${list} and the universe`:`Patch ${list}`, ok:"Apply", picks, pickVal};
+  const ok=await askConfirm(`From port ${p}, ${AMODES[mode]||"Same"}. Untick what should stay as it is.`
+    +(chain?(uJoin()?" Remote units down the line follow on; each holds its DMX thru for about a second while it passes."
+                    :" Armed units down the line follow on."):""), o);
+  if(!ok) return;
+  const st=o.state, plan=fanPlan(p,st), set=[];
+  let named=0;
+  for(const r of plan.rows){
+    if(r.pe!==null){ await send(`P${r.i}.PERS=${r.pe}`); }         // the Mode first, so the address clamp is right
+    if(r.addr!==null){ await send(`P${r.i}.ADDR=${r.addr}`); set.push(r.addr); }
+    if(r.head!==null) await send(`P${r.i}.HEAD=${r.head}`);
+    if(r.label!==null && ports[r.i-1] && ports[r.i-1].L!==r.label){
+      await send(`P${r.i}.LABEL=${r.label?hexEnc(r.label):"0"}`); ports[r.i-1].L=r.label; paintLabel(r.i,r.label); named++; }
+  }
   let chainNote="";
-  if(chain && kv.CHP==="1"){
-    let na=a, nh=h;
-    if(mode===1){ const ch=portChans(cur); if(ch.length) na=ch[ch.length-1]+1; }
-    else if(mode===2) na=a+stride;
-    if(mode!==0) nh=(h+1)%10000;
-    na=Math.max(1,Math.min(512,na));
+  if(uni){
     // Offset: the step the user CHOSE travels (OFSU; 0 = automatic, so each unit keeps its own
     // widest-mode step: a three-output sender's automatic 10 must not overlap a five-output unit's
     // 14-channel ports downstream; firmware chat, FW-90).
     const chosenStep = (mode===2 && kv.OFSU!==undefined) ? `,${Math.max(0,+kv.OFSU||0)}` : "";
-    await send(`CHPATCH=${na},${nh},${mode},${withMode?pe0:-1}${chosenStep}`);
-    chainNote=` · universe from ${na}`;
+    await send(`CHPATCH=${plan.na},${plan.nh},${mode},${st.mode?pe0:-1}${chosenStep}`);
+    chainNote=` · universe from ${plan.na}`;
   }
   // Applied: the sheet closes and a message says what was set (user,
   // 2026-10-02); the cards underneath show the new values.
-  if(!done.length && !chainNote){ toast("No port changed"); return; }
+  const what=[st.dmx&&set.length?`DMX ${set.join(", ")}`:"", st.head?"heads":"", st.mode?`Mode ${modeName}`:"", named?"labels":""].filter(Boolean);
+  if(!plan.rows.length && !chainNote){ toast("No port changed"); return; }
   pcClose();
-  toast(`${list[0].toUpperCase()+list.slice(1)} patched: DMX ${done.join(", ")||"—"}`+(withMode?` · Mode ${modeName}`:"")+chainNote);
+  toast(`${list[0].toUpperCase()+list.slice(1)} patched: ${what.join(" · ")||"—"}`+chainNote);
 }
 
 // ----- PWM library: the three custom entries -----
@@ -8104,6 +8234,9 @@ $("docFrame").addEventListener("load",()=>{
   },true);
 });
 const BACK_POPS=[                       // topmost first: the pop-up, and how it closes itself
+  ["univWrap",()=>univStop()],          // the full-screen Universe analyser (z 60): back = its Close, stay
+                                        // on Diag (Jonathan 2026-11-30: "needs to close the view not back
+                                        // out to control tab")
   ["cfOv",    ()=>$("cfNo").click()],   // a confirm: back = Cancel
   ["overlay", ()=>$("pinCancel").click()],   // the PIN prompt: back = its Disconnect
   ["docOv",   ()=>docClose()],          // a document: back to the tab it was opened from
