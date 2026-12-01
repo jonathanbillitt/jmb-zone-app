@@ -1846,7 +1846,7 @@ const FAULTS = [[0x01,"OCP"],[0x02,"TEMP"],[0x04,"TEMP B"],[0x08,"SHORT"],
 let dev=null, cmdChar=null, stateChar=null, authed=false, authTimer=null;
 // Bump on every deploy — shown in Setup, the fastest way to spot a stale
 // cached copy on a phone.
-const APP_VER="2026-12-01b.t4a";
+const APP_VER="2026-12-01c.mark8";
 // Over-current ceiling in amps, from the controller's fitted-shunt key (SH):
 // 6.5 A on 10 mΩ boards (sense chain clips at 6.59 A), 6.75 A on 5 mΩ.
 function ocpCapA(){ return (typeof kv!=="undefined" && kv.SH==="5") ? 6.75 : 6.5; }
@@ -4420,7 +4420,8 @@ function flyMarkToHeader(n, host, svg){
                 {duration:420,fill:"forwards"});
     // purple fills the two bars from the left; the eight's bottom bar keeps its
     // descender knockout because the overlay clones the bar's mask attribute.
-    const bars=[...fs.querySelectorAll("rect")].filter(r=>r.getAttribute("height")==="24").slice(0,2);
+    // Skip the rect inside the eight's <mask>: it is also 24 high and comes first, so the bottom bar stayed grey (user, 2026-12-01).
+    const bars=[...fs.querySelectorAll("rect")].filter(r=>r.getAttribute("height")==="24"&&!r.closest("mask")).slice(0,2);
     const W=bars.length?+bars[0].getAttribute("width"):0;
     const fills=bars.map(b=>{ const r=b.cloneNode(false); r.setAttribute("fill","#8b34f7");
       r.setAttribute("width","0"); b.parentNode.insertBefore(r,b.nextSibling); return r; });
