@@ -1,11 +1,11 @@
 {
-  "version": "3.3.0",
-  "build": "d80c7b0-20261130",
-  "size": 1277992,
-  "crc32": "479800dd",
-  "sha256": "69be3f79fce0503f45d5106c61b16f58d32fb70dc5f8a100067f7b719e82c774",
-  "date": "2026-11-30",
-  "notes": "Version 3.3.0 for 3.x controllers: port screens on the 4our and 8ight now light (a start-up setting meant for the main screen was blanking them); effect bands now 10 wide in list order to match the DMX chart, with Dim Snap (faster fall) and the new Dim Fade; CW/WW FX mode; Kelvin calibration; Remote; Camera 19.2k and Scrambled PWM entries (they need port firmware 2.9, not yet published - ports stay on 2.8.10 and use Camera 15.6k meanwhile); the encoder turns the other way by default; an update now confirms the running image first; no restarts when a computer leaves the USB console open",
+  "version": "3.4.0",
+  "build": "690ff99-20261201",
+  "size": 1282088,
+  "crc32": "97b86794",
+  "sha256": "465fce815f61281fda2466e77a54c09ee34f51d9a60f16ec2fb26d5833872073",
+  "date": "2026-12-01",
+  "notes": "Version 3.4.0 for 3.x controllers, with port firmware 2.9. FX modes now carry the 16-bit colour channels then Dim, Dim fine, Effect, Speed, Strobe and Control (RGB FX 12, RGBW FX 14, RGBWA FX 16, CW/WW FX 10 channels): re-patch FX fixtures on the desk after updating (DMX chart and manual updated). The Control channel sets PWM, curve and screens on/off from the desk (hold 3 s); smoother desk fades on FX ports; Dim Snap runs on the port's own clock; Speed 8x band; Setup > RDM on the panel. Faster screens with a new boot logo; no scrambled main screen at power-up; the DMX source label no longer flickers. Port firmware 2.9 brings Camera 19.2k and Scrambled PWM.",
   "file": "firmware.jmbx",
   "encrypted": true,
   "host": "3x",
@@ -13,10 +13,10 @@
   "key_fp": "99e4f519",
   "stm_port": {
     "file": "stm_port.jmbx",
-    "size": 19680,
-    "crc32": "f2835bb4",
-    "sha256": "67087c681e0dfe35b1fc5f6eef0272117ee4681df3a23e31d84ed95070e5cb93",
+    "size": 20020,
+    "crc32": "c4cb3e87",
+    "sha256": "b516a0550a6ceb17be9fa9c6179b6170b14651192dc5de99d4c27737333c6e3e",
     "target": "port5",
-    "image_crc32": "b0d54e7c"
+    "image_crc32": "9a7c384d"
   }
 }

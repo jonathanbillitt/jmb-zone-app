@@ -211,7 +211,8 @@ units after it lose DMX for that moment; the panel flashes <strong>DMX THRU HELD
 <h3 id="panel-setup">Setup</h3>
 <p>System settings only. <a href="#controller-name">Controller ID</a>, <a href="#dmx-loss">DMX Loss Release</a> and
 <a href="#factory-reset">Factory Reset</a> share their cards with the app; <a href="#current-limit">Current Limit + Limit Lock</a>,
-<a href="#current-fold">Current Fold</a> and <a href="#thermal-fold">Thermal Fold</a> are under Fault handling. The panel's own rows:</p>
+<a href="#current-fold">Current Fold</a> and <a href="#thermal-fold">Thermal Fold</a> are under Fault handling, <a href="#rdm-on">RDM</a> under RDM.
+The panel's own rows:</p>
 <table>
 <thead>
 <tr>
@@ -288,18 +289,18 @@ wait until the update has finished.</p>
 <hr />
 <h2 id="effects">3. Effects</h2>
 <p>Twenty-four built-in dynamic looks per port: quick looks, so for more advanced effects run them from a lighting
-console. Set one from Port Settings → Effect, the app, or the effect channel of an FX personality (channel 8 on RGB FX,
-6 on CW/WW FX). <strong>Speed</strong> reads the same on
+console. Set one from Port Settings → Effect, the app, or the effect channel of an FX personality (channel 9 on RGB FX,
+11 on RGBW FX, 13 on RGBWA FX, 7 on CW/WW FX). <strong>Speed</strong> reads the same on
 the app's wheel and the panel, as × the designed tempo: <strong>Stop</strong>, then 0.13× through 1.0× to 8.0×, and on the beat
-effects musical bands, ¼× to 4× (Strobe in flashes per beat). From a desk it is the next channel, 0–255, with 128 = 1×. While an effect runs, the app's <strong>RGB sliders are greyed out</strong> (except
+effects musical bands, ¼× to 8× (Strobe in flashes per beat). From a desk it is the next channel, 0–255, with 128 = 1×. While an effect runs, the app's <strong>RGB sliders are greyed out</strong> (except
 the three Dim effects): the effect owns the colour; clear the effect to get them back (the dimmer and speed wheels stay
 live). <strong>Speed 0 stops an effect</strong>: a continuous look freezes on its current frame, Strobe and Police go dark.</p>
 <p><strong>Effects never start on their own.</strong> When DMX is absent, an effect runs only from the moment you deliberately pick it
 (panel or app): a saved effect does not auto-run at power-up, and a desk dropout (cable or CRMX) always <strong>holds the last
 DMX look</strong> rather than starting one. Pick the effect again after a loss to run it.</p>
 <p><strong>Beat effects lock to the tempo.</strong> The seven marked <strong>Beat</strong> run on the rig's beat, so they land on the music once the
-tempo is tapped. On these, Speed is <strong>musical</strong>: five equal bands give ¼×, ½×, 1×, 2× or 4× the tempo (128 sits in the
-middle of 1×), shown on the app's Speed wheel. Every other effect follows the tempo as a speed. <strong>Strobe and Police are
+tempo is tapped. On these, Speed is <strong>musical</strong>: bands give ¼×, ½×, 1×, 2×, 4× or, at the top of the wheel, 8× the tempo (128 sits in
+the middle of 1×; Police stops at 4×), shown on the app's Speed wheel. Every other effect follows the tempo as a speed. <strong>Strobe and Police are
 clocked on the port module itself</strong>: the controller sends the flash pattern and keeps the port in step with the beat,
 so every flash is exact at every speed. <strong>CW/WW</strong> marks the effects offered on a tuneable-white port.</p>
 <table>
@@ -316,7 +317,7 @@ so every flash is exact at every speed. <strong>CW/WW</strong> marks the effects
 <td>Dim Snap</td>
 <td>✓</td>
 <td>✓</td>
-<td>Snaps one port on per beat in turn across the unit (a Zone flashes on every beat)</td>
+<td>Snaps one port on and off per beat in turn across the unit (a Zone flashes on every beat); the port times each flash itself, so every flash is the same at every speed</td>
 </tr>
 <tr>
 <td>Dim Fade</td>
@@ -560,7 +561,7 @@ set</strong>.</dd>
 <hr />
 <h2 id="rdm">5. RDM</h2>
 <div class="set"><h4 id="rdm-on">RDM</h4>
-<p><em>App: Setup → Controller → RDM</em></p>
+<p><em>App: Setup → Controller → RDM · Panel: Setup → RDM</em></p>
 <dl>
 <dt>What it does</dt>
 <dd><strong>Off by default</strong>: out of the box the controller is a plain one-way DMX buffer that answers no RDM, and the app's
@@ -765,8 +766,12 @@ mirroring and are not marked.</dd>
 <dl>
 <dt>What it does</dt>
 <dd>Sets the port's personality: RGB, RGBW or RGBWA, each 8-bit, 16-bit or with the effect channels; tuneable white
-the same three ways (<strong>CW/WW FX</strong> adds dimmer, effect, speed and strobe); or a <strong>single-channel dimmer</strong>, one DMX
-level over the port's set colour.</dd>
+the same three ways; or a <strong>single-channel dimmer</strong>, one DMX level over the port's set colour. Each <strong>FX</strong>
+personality is its 16-bit mode with six channels added on the end: Dim, Dim fine, effect, speed, strobe and
+<strong>Control</strong> (from firmware 3.4.0; channel by channel in the DMX chart). Control works like a moving light's: hold a
+value for 3 seconds to switch the port's PWM (Camera for filming, Silent, …) or its curve, or to switch its screen
+off and on, from the desk (the main screen goes off too once every port's is off). Those changes are live only: the port goes back to its app / panel settings at
+power-up, and an app, panel or RDM change, or a touch at the unit, takes over.</dd>
 <dt>What it's for</dt>
 <dd>Matching the port to its fixture and the desk; the single-channel dimmer is ideal for single-colour and IR fixtures.</dd>
 <dt>How to set it</dt>
@@ -790,8 +795,8 @@ each following on from the last. A pop-up first asks <strong>DMX only</strong> o
 message confirms what was set. For Offset, type the step beside it (e.g. a 16-channel mode every 20 or every 50
 channels), or leave it blank for the automatic step.</dd>
 <dt>What it's for</dt>
-<dd>Patching a whole unit in one go. The automatic Offset step is the widest mode the unit runs (14 channels on the
-five-output units), so any port can change mode later without a re-patch.</dd>
+<dd>Patching a whole unit in one go. The automatic Offset step is the widest mode the unit runs (16 channels on the
+five-output units, 12 on the three-output ones, from firmware 3.4.0), so any port can change mode later without a re-patch.</dd>
 <dt>Good to know</dt>
 <dd>Heads follow +1. On the panel, the <strong>Offset step</strong> row under Apply sets the same step: Auto, or 1–512 channels.
 The app, the panel's All Ports edit, a desk's RDM base address and the Universe baton all fan out by the same mode
@@ -1448,7 +1453,7 @@ before 2.9.</dd>
 <li>Factory PIN: <strong>0123</strong> (entered for you; only a user-set PIN is remembered, per controller) · default addresses: sequential RGB</li>
 <li>DMX chart: see <code>docs/DMX_CHART.md</code></li>
 <li>Start address caps at 513 − footprint so the whole personality fits the
-  universe (FX 10ch → max 503); it drops automatically if you switch a port
+  universe (RGB FX 12ch → max 501); it drops automatically if you switch a port
   to a larger personality</li>
 <li>Remote is Off from the factory, and only the unit itself can switch it on</li>
 <li>The app's Undo restores the looks (colour, level, effect) from before the
