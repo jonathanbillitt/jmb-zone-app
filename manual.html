@@ -791,8 +791,9 @@ footprint. <strong>Offset</strong>: every so many channels.</dd>
 <dt>How to set it</dt>
 <dd>In port 1's sheet pick Same / Seq / Offset, then <strong>Ports 2–4</strong> (2–8 on an 8ight) to patch the other ports from port
 1's address, or <strong>Universe</strong> to do the same and send the patch on down the DMX line to every Remote unit,
-each following on from the last. A pop-up first asks <strong>DMX only</strong> or <strong>DMX + Mode</strong>; the sheet then closes and a
-message confirms what was set. For Offset, type the step beside it (e.g. a 16-channel mode every 20 or every 50
+each following on from the last. A pop-up lists <strong>DMX</strong>, <strong>Head</strong>, <strong>Mode</strong> and <strong>Label</strong> with the values each
+port will take, all on: untick what should stay as it is, then <strong>Apply</strong>; the sheet closes and a message confirms
+what was set. For Offset, type the step beside it (e.g. a 16-channel mode every 20 or every 50
 channels), or leave it blank for the automatic step.</dd>
 <dt>What it's for</dt>
 <dd>Patching a whole unit in one go. The automatic Offset step is the widest mode the unit runs (16 channels on the
@@ -859,9 +860,8 @@ per output (R G B, plus W on RGBW and W A on RGBWA; Cool / Warm on CW/WW): turn 
 then <strong>Reset</strong> (no trim anywhere) and <strong>Save</strong>. The port lights at the preview level while the editor is open and
 drops back on Save or a hold (cancel).</dd>
 <dt>Options</dt>
-<dd><strong>All ports</strong> copies this port's trims to every port on the controller; <strong>Universe</strong> sends them to this unit and
-every Remote unit down the DMX line, setting each unit to Remote first as in <a href="#universe">The Universe</a>; <strong>Reset</strong> clears this
-port; <strong>Reset WB</strong>, at the end of the row of buttons at the top of the Control tab, clears every port.</dd>
+<dd><strong>Reset</strong> clears this port; <strong>Reset WB</strong>, at the end of the row of buttons at the top of the Control tab, clears
+every port. To copy the trims to other ports or down the line, use <a href="#output-apply">Apply</a> at the foot of the sheet.</dd>
 <dt>Good to know</dt>
 <dd>The trim is applied after the dimmer curve, so the balance holds from full to the bottom of a fade and does not
 move if you change the curve. The trims live in the controller and apply to every source. A port with a trim in
@@ -883,10 +883,8 @@ the Colour tab sends this port goes out corrected; saturated colours pass untouc
 meter at the light and type its CCT and Δuv, then <strong>Apply</strong>. One row balances that Kelvin; all three correct the
 whole range. Show again to check: <strong>Off by</strong> shows what is left, and the next Apply adds it.</dd>
 <dt>Options</dt>
-<dd><strong>All ports</strong> copies this port's calibration to every port on the controller; <strong>Universe</strong> sends it to this unit's
-ports and every Remote unit down the DMX line, setting each unit to Remote first as in <a href="#universe">The Universe</a>. Use them
-where the ports run the same tape. The calibration also travels in the
-<a href="#show-file">show file</a>.</dd>
+<dd><a href="#output-apply">Apply</a> at the foot of the sheet copies the calibration to the other ports or down the line; use it
+where the ports run the same tape. The calibration also travels in the <a href="#show-file">show file</a>.</dd>
 <dt>Good to know</dt>
 <dd>Kept in the controller, so it follows the unit to any phone. On a tuneable-white port only the Kelvin is
 corrected (two whites have no tint to move); a dimmer port has no Kelvin. Live DMX outranks Show: bring the port
@@ -894,6 +892,23 @@ up at the desk to read it. Closing the sheet puts the port's own look back. <str
 uncalibrated scale. Needs firmware 3.3.0.</dd>
 <dt>See also</dt>
 <dd><a href="#white-balance">White balance</a> · <a href="#colour-picker">Dim · Hue · Sat · Kelvin · ΔUV</a></dd>
+</dl></div>
+<div class="set"><h4 id="output-apply">Apply</h4>
+<p><em>App: port card → Output → Apply (the foot of the sheet)</em></p>
+<dl>
+<dt>What it does</dt>
+<dd>Passes this port's output settings on: the curve, the PWM, the white balance and the Kelvin calibration.
+<strong>Ports</strong> copies them to every other port on this unit; <strong>Universe</strong> sends them to this unit's ports and every
+Remote unit down the DMX line, as in <a href="#universe">The Universe</a>.</dd>
+<dt>How to set it</dt>
+<dd>Set the port up, then tap <strong>Ports</strong> or <strong>Universe</strong>. A pop-up lists the four with the values that will go, all on:
+untick what should stay as it is, then <strong>Apply</strong>; the sheet closes and a message confirms what was set.</dd>
+<dt>Good to know</dt>
+<dd>A one-port unit shows <strong>Universe</strong> only. Kelvin calibration greys when this port has none. Over the Universe the
+curve and PWM need a firmware update; until then they grey, and <a href="#send-settings">Send settings</a> carries them with
+everything else.</dd>
+<dt>See also</dt>
+<dd><a href="#apply">Apply (Patch)</a> · <a href="#white-balance">White balance</a> · <a href="#kelvin-cal">Kelvin calibration</a></dd>
 </dl></div>
 <h3 id="protection">Control — Protection sheet</h3>
 <div class="set"><h4 id="limit">Limit</h4>

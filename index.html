@@ -337,8 +337,9 @@
   #cfPicks { margin-top:12px; text-align:left; }
   #cfPicks .cfpick { display:flex; align-items:center; gap:10px; padding:8px 0;
                      border-top:1px solid var(--line); cursor:pointer; }
-  #cfPicks .cfpick b { width:58px; flex:none; font-size:13px; }
-  #cfPicks .cfpick .pv { flex:1; min-width:0; text-align:left; line-height:1.35; }
+  #cfPicks .cfpick b { width:var(--pkw,58px); flex:none; font-size:13px; white-space:nowrap; }
+  #cfPicks .cfpick .pv { flex:1; min-width:0; text-align:left; line-height:1.35;
+                         white-space:normal; overflow:visible; text-overflow:clip; }   /* not the port card's one-line .pv */
   #cfPicks .cfpick.off b, #cfPicks .cfpick.off .pv { opacity:.4; }
   #cfPicks .cfpick.lock { cursor:default; }
   #cfPicks .cfpick.lock .toggle { opacity:.55; }
@@ -1571,22 +1572,19 @@
   <div class="wbline pv"><label>Preview</label>
     <input type="range" id="wbLvl" min="0" max="100" step="5"><span class="wbnum" id="wbLvlV">50 %</span></div>
   <div id="wbRows"></div>
-  <!-- Send this port's trims wider: every port on this controller, or every
-       armed unit down the DMX line (the chain baton). Reset clears this port. -->
+  <!-- Reset clears this port. Sending the trims wider is the Output sheet's Apply tree (outApply; Jonathan 2026-12-03),
+       which replaced this block's own All ports / Universe pair. -->
   <div class="ctlrow across" style="margin-top:12px">
-    <button id="wbAll">All ports</button>
-    <button id="wbChain">Universe</button>
     <button id="wbReset">Reset</button>
   </div>
-  <div class="mini">Preview lights the port at that level while you adjust, never over live DMX. 255 = full. All ports copies these trims to every port here; Universe sends them to every Remote unit down the line as well.</div>
+  <div class="mini">Preview lights the port at that level while you adjust, never over live DMX. 255 = full.</div>
   <!-- Kelvin calibration (FW-97): three colour-meter points kept in the controller; the app's Kelvin picker applies them. -->
   <div id="kcBlock">
     <div class="wbhead" style="margin-top:14px;border-top:1px solid var(--line);padding-top:14px"><b>Kelvin calibration</b><span id="kcStat">Not calibrated</span></div>
     <div class="kcgrid kchead"><span>Target</span><span></span><span>Meter K</span><span>Meter Δuv</span><span>Off by</span></div>
     <div id="kcRows"></div>
     <div class="ctlrow across" style="margin-top:12px"><button id="kcApply" style="flex:2 1 0">Apply</button><button id="kcClear" style="flex:1 1 0">Clear</button></div>
-    <div class="ctlrow across" style="margin-top:8px"><button id="kcAll">All ports</button><button id="kcChain">Universe</button></div>
-    <div class="mini">Show lights the port at that Kelvin; type your meter's reading and Apply (again to fine-tune). All ports and Universe copy it to the same tape.</div>
+    <div class="mini">Show lights the port at that Kelvin; type your meter's reading and Apply (again to fine-tune).</div>
   </div>
 </div></div>
 
@@ -1847,7 +1845,7 @@ const FAULTS = [[0x01,"OCP"],[0x02,"TEMP"],[0x04,"TEMP B"],[0x08,"SHORT"],
 let dev=null, cmdChar=null, stateChar=null, authed=false, authTimer=null;
 // Bump on every deploy — shown in Setup, the fastest way to spot a stale
 // cached copy on a phone.
-const APP_VER="2026-12-02b.ears";
+const APP_VER="2026-12-03a.outtree";
 // Over-current ceiling in amps, from the controller's fitted-shunt key (SH):
 // 6.5 A on 10 mΩ boards (sense chain clips at 6.59 A), 6.75 A on 5 mΩ.
 function ocpCapA(){ return (typeof kv!=="undefined" && kv.SH==="5") ? 6.75 : 6.5; }
@@ -2574,6 +2572,7 @@ function askConfirm(msg,opt){
     const pk=$("cfPicks");
     if(o.picks){
       o.state={}; o.picks.forEach(r=>o.state[r.k]=!!r.on);
+      pk.style.setProperty("--pkw",o.pickW||"58px");   // label column; the Output pass-on needs room for "White balance"
       pk.innerHTML=o.picks.map(r=>`<label class="cfpick${r.lock?" lock":""}" data-k="${r.k}"><b>${esc(r.label)}</b>`
         +`<span class="pv"></span><span class="toggle sm"><input type="checkbox"${r.on?" checked":""}${r.lock?" disabled":""}><span></span></span></label>`).join("");
       const paint=()=>{
@@ -3051,6 +3050,12 @@ function renderControl(){
       { const ff=$("fanFlow"+p); if(ff) ff.classList.toggle("hidden",!show); }
       if(fb) fb.textContent = n===2 ? "Port 2" : `Ports 2–${n}`;
       if(fc){ const ok=kv.CHP==="1"; fc.disabled=!ok; fc.title=ok?"":"Needs a firmware update"; } }
+    // The Output pass-on: on a one-port unit (Zone) only Universe is left, so no split line either.
+    { const one=ports.length<2, op=$("outP"+p), of=$("outFlow"+p), on_=$("outN"+p);
+      if(op) op.classList.toggle("hidden",one); if(of) of.classList.toggle("hidden",one);
+      const tx=one ? "Universe copies the curve, PWM, white balance and Kelvin calibration to every Remote unit down the line. Untick any to keep."
+                   : "Ports copies the curve, PWM, white balance and Kelvin calibration to every other port here; Universe to every Remote unit down the line too. Untick any to keep.";
+      if(on_ && on_.textContent!==tx) on_.textContent=tx; }
     // The preset builder needs a firmware that keeps presets (it echoes CPD<k>);
     // 2.0.0 ignores them, so a preset "saved" there only lived in the app.
     { const ce=$("cpe"+p); if(ce){ const ok=demoOn||("CPD1" in kv); ce.disabled=!ok; ce.title=ok?"":"Needs a firmware update"; } }
@@ -3263,6 +3268,16 @@ function buildCard(p){
         <div class="mini">Smooth for the eye, Silent above hearing, Camera for 25 and 50 fps shutters.</div>
         <div class="mini" data-help>Brackets show the mains frequency each setting is exact for: no stripes at that frequency's usual shutter speeds. Camera 19.2k suits both 50 and 60 Hz; Scrambled, whose timing varies at random, suits anything.</div>
         <div id="wbHost${p}"></div>   <!-- the white balance block mounts here while the sheet is open -->
+        <!-- The Output pass-on (Jonathan 2026-12-03: "the same tree format that we have for the DMX pass on"): curve, PWM,
+             white balance and Kelvin calibration to every other port here, or down the universe; outApply. -->
+        <div class="row fanhead" id="outRow${p}" style="margin-top:14px;border-top:1px solid var(--line);padding-top:14px">
+          <span></span><label style="justify-self:center">Apply</label><span></span></div>
+        <div class="fanflow" id="outFlow${p}" aria-hidden="true"><span class="bar"></span></div>
+        <div class="row fanbtns">
+          <button id="outP${p}" class="flowbtn">Ports</button>
+          <button id="outU${p}" class="flowbtn">Universe</button>
+        </div>
+        <div class="mini" id="outN${p}">Ports copies the curve, PWM, white balance and Kelvin calibration to every other port here; Universe to every Remote unit down the line too. Untick any to keep.</div>
       </div>
       <div class="psheet rows" id="psProt${p}" data-title="Port ${p} · Protection">
         <!-- Load calculator (user, 2026-11-11): tape W/m × length ÷ volts = the draw, which sets the Limit;
@@ -3306,6 +3321,8 @@ function buildCard(p){
     if(ports[p-1]) pwPaintCard(p,ports[p-1]);
   });
   d.querySelector("#pwe"+p).addEventListener("click",pwOpen);
+  d.querySelector("#outP"+p).addEventListener("click",()=>outApply(p,false));   // the Output pass-on tree
+  d.querySelector("#outU"+p).addEventListener("click",()=>outApply(p,true));
   d.querySelector("#cpe"+p).addEventListener("click",()=>cpOpen(p));   // personality builder (four presets)
   d.querySelector("#wbg"+p).addEventListener("click",()=>pcOpen(p,"Out"));   // WB badge → the Output sheet, WB inside
   d.querySelector("#chPatch"+p).addEventListener("click",()=>pcOpen(p,"Patch"));
@@ -7289,31 +7306,13 @@ function kcPaint(){                            // status, greying and the lit ro
   st.classList.toggle("ok",sup && !dim && n>0);
   const off=!sup||dim;
   $("kcBlock").querySelectorAll("button,input").forEach(el=>{
-    const want=off || (["kcClear","kcAll","kcChain"].includes(el.id) && !n) || (el.id.startsWith("kcD") && kcCct(p));   // two whites have no tint to move
+    const want=off || (el.id==="kcClear" && !n) || (el.id.startsWith("kcD") && kcCct(p));   // two whites have no tint to move
     if(el.disabled!==want) el.disabled=want; });
   $("kcRows").querySelectorAll(".kcshow").forEach(b=>{ const on=+b.dataset.t===kcLit, tx=on?"Lit":"Show";
     b.classList.toggle("lit",on); if(b.textContent!==tx) b.textContent=tx; });
 }
 $("kcApply").addEventListener("click",kcApply);
 $("kcClear").addEventListener("click",kcClear);
-// This port's calibration to every port here (per-port commands), or down the DMX line (CHKC=: this unit's ports, then
-// a baton to every armed unit). For strips of the same tape (Jonathan 2026-11-22: "calibration needs to be in export/universe").
-$("kcAll").addEventListener("click",async()=>{
-  const p=kcPort, rec=String(kv["KC"+p]??"").trim(), n=kcPts(p).length; if(!p || !rec || !kcSupported()) return;
-  if(ports.length<2){ toast("Only one port here"); return; }
-  if(!await askConfirm(`Every port on this controller takes Port ${p}'s Kelvin calibration (${n} point${n>1?"s":""}). Use it where they run the same tape.`,
-        {title:"Kelvin calibration to all ports?",ok:"Send"})) return;
-  const q=[]; ports.forEach((_,i)=>{ const k=i+1; if(k!==p){ q.push(`P${k}.KC=${rec}`); kv["KC"+k]=rec; } });
-  await applyQueue(q,"Kelvin calibration");
-  toast("Kelvin calibration sent to all ports"); kcPaint();
-});
-$("kcChain").addEventListener("click",async()=>{
-  const p=kcPort, rec=String(kv["KC"+p]??"").trim(); if(!p || !rec || !kcSupported()) return;
-  if(!await askConfirm(`This unit's ports and every ${uWho()} unit down the DMX line take Port ${p}'s Kelvin calibration. ${uHow()}`,
-        {title:"Kelvin calibration across the universe?",ok:"Send"})) return;
-  send(`CHKC=${rec}`); ports.forEach((_,i)=>{ kv["KC"+(i+1)]=rec; });
-  kcPaint(); setTimeout(()=>send("GET"),800);
-});
 function wbUnmount(){
   wbClose();
   const blk=$("wbBlock"), hold=$("wbHold");
@@ -7369,37 +7368,65 @@ $("wbReset").onclick=()=>{
   for(const ch of ["R","G","B","W","A","ALL"]) if($("wbS"+ch)) wbSet(ch,255);
   wbPaintAll();
 };
-// This port's trims to every port on the controller (per-port commands, so
-// any firmware with white balance takes them), or down the chain (CHWB baton:
-// this unit's ports first, then every armed unit).
-const wbFive=()=>!!(wbOf(wbPort)||{}).five;
-const wbTrio=()=>(wbFive()?["R","G","B","W","A"]:["R","G","B"]).map(c=>wbVals[c]).join(" · ");
-function wbStampAll(){
-  ports.forEach((_,i)=>{ const k=i+1; hot[k+".WB"]=Date.now(); kv["W"+k]=wbRec(k,wbVals); });
+function wbStampAll(w){
+  ports.forEach((_,i)=>{ const k=i+1; hot[k+".WB"]=Date.now(); kv["W"+k]=wbRec(k,w); });
   wbPaintAll();
 }
-$("wbAll").onclick=async()=>{
-  const p=wbPort; if(!p) return;
-  if(ports.length<2){ toast("Only one port here"); return; }
-  if(!await askConfirm(`Every port on this controller takes Port ${p}'s white balance (${wbTrio()}).`,
-        {title:"White balance to all ports?",ok:"Send"})) return;
-  const q=[];
+// ----- The Output pass-on (Jonathan 2026-12-03: "the same tree format that we have for the DMX pass on ... to other
+// ports or indeed the whole universe"). One tree at the end of the Output sheet, Ports / Universe, with a tick row each
+// for curve, PWM, white balance and Kelvin calibration (all on; untick what stays). It replaced the white balance and
+// Kelvin blocks' own All ports / Universe pairs.
+//   Ports: every other port on this unit, per-port commands (any firmware).
+//   Universe: CHWB (trims) and CHKC (Kelvin calibration) batons: this unit's ports, then every Remote/armed unit.
+//     Curve and PWM have no baton of their own yet (only inside CHSET, which sends everything): greyed until the unit
+//     reports CHO=1 (the CHOUT baton the Firmware lane has queued, 2026-12-03); wire its send in outUni below then.
+async function outApply(p,chain){
+  const n=ports.length, m=ports[p-1]; if(!m) return;
+  if(!chain && n<2){ toast("Only one port here"); return; }
+  const others=n===2?`port ${p===1?2:1}`:`the other ${n-1} ports`;
+  const cv=m.CV??0, pw=m.PW??0, cvN=["Linear","Soft 1.6","Theatre 2.2"][cv]||"Linear";
+  // the trims: what the open block shows (a finger may be on it), else the port's own
+  const w0=wbOf(p), w=w0?(wbPort===p?{...w0,...wbVals}:w0):null, five=!!(w0&&w0.five);
+  const wbCs=five?["R","G","B","W","A"]:["R","G","B"], wbV=w?wbCs.map(c=>w[c]??255):[];
+  const wbTxt=!w?"":wbV.every(v=>v===wbV[0])?`all ${wbV[0]}`:wbCs.map((c,i)=>c+wbV[i]).join(" ");
+  const kcRec=String(kv["KC"+p]??"").trim(), kcN=kcSupported()&&!kcDimPort(p)?kcPts(p).length:0;
+  const fwOut=chain && kv.CHO!=="1";                   // no curve/PWM baton in this firmware yet
+  const picks=[{k:"cv",label:"Curve",on:!fwOut,lock:fwOut},
+               {k:"pw",label:"PWM",on:!fwOut,lock:fwOut},
+               {k:"wb",label:"White balance",on:!!w,lock:!w},
+               {k:"kc",label:"Kelvin cal",on:kcN>0,lock:!kcN}];
+  const pickVal=k=>{
+    if((k==="cv"||k==="pw") && fwOut) return "needs a firmware update";
+    if(k==="cv") return cvN;
+    if(k==="pw") return pwName(m);
+    if(k==="wb") return w?wbTxt:"needs a firmware update";
+    if(k==="kc") return kcN?`${kcN} point${kcN>1?"s":""}`:`port ${p} is not calibrated`;
+    return ""; };
+  const o={title:chain?`Port ${p}'s output to the universe`:`Port ${p}'s output to ${others}`, ok:"Apply", picks, pickVal, pickW:"100px"};
+  if(!await askConfirm(chain?`This unit's ports and every ${uWho()} unit down the DMX line.${uJoin()?" "+uHow():""} Untick what should stay as it is.`
+                            :"Untick what should stay as it is.", o)) return;
+  const st=o.state, wv={R:255,G:255,B:255,W:255,A:255}; wbCs.forEach((c,i)=>wv[c]=wbV[i]);
+  const what=[st.cv&&"curve", st.pw&&"PWM", st.wb&&"white balance", st.kc&&"Kelvin calibration"].filter(Boolean).join(", ");
+  if(chain){
+    // outUni: CHWB first (the trims), then CHKC; CHOUT (curve, PWM) joins here once the firmware reports CHO=1
+    if(st.wb) await send(five?`CHWB=${wv.R},${wv.G},${wv.B},${wv.W},${wv.A}`:`CHWB=${wv.R},${wv.G},${wv.B}`);
+    if(st.kc) await send(`CHKC=${kcRec}`);
+    if(st.wb) wbStampAll(wv);
+    if(st.kc){ ports.forEach((_,i)=>{ kv["KC"+(i+1)]=kcRec; }); kcPaint(); }
+    pcClose(); setTimeout(()=>send("GET"),800);
+    toast(`Universe: ${what}`); return;
+  }
+  const q=[], now=Date.now();
   ports.forEach((_,i)=>{ const k=i+1; if(k===p) return;
-    q.push(`P${k}.WBR=${wbVals.R}`,`P${k}.WBG=${wbVals.G}`,`P${k}.WBB=${wbVals.B}`);
-    if(wbFive()) q.push(`P${k}.WBW=${wbVals.W}`,`P${k}.WBA=${wbVals.A}`); });
-  wbStampAll();
-  await applyQueue(q,"White balance");
-  toast("White balance sent to all ports");
-};
-$("wbChain").onclick=async()=>{
-  const p=wbPort; if(!p) return;
-  if(!await askConfirm(`This unit's ports and every ${uWho()} unit down the DMX line take Port ${p}'s white balance (${wbTrio()}). ${uHow()}`,
-        {title:"White balance across the universe?",ok:"Send"})) return;
-  send(wbFive() ? `CHWB=${wbVals.R},${wbVals.G},${wbVals.B},${wbVals.W},${wbVals.A}`
-                 : `CHWB=${wbVals.R},${wbVals.G},${wbVals.B}`);
-  wbStampAll();
-  setTimeout(()=>send("GET"),800);
-};
+    if(st.cv){ q.push(`P${k}.CURVE=${cv}`); hot[k+".CRV"]=now; ports[i].CV=cv; }
+    if(st.pw){ q.push(`P${k}.PWM=${pw}`);   hot[k+".PWM"]=now; ports[i].PW=pw; }
+    if(st.wb){ q.push(`P${k}.WBR=${wv.R}`,`P${k}.WBG=${wv.G}`,`P${k}.WBB=${wv.B}`); if(five) q.push(`P${k}.WBW=${wv.W}`,`P${k}.WBA=${wv.A}`); }
+    if(st.kc){ q.push(`P${k}.KC=${kcRec}`); kv["KC"+k]=kcRec; } });
+  if(st.wb) wbStampAll(wv);
+  pcClose();
+  await applyQueue(q,"Output");
+  toast(`${others[0].toUpperCase()+others.slice(1)}: ${what}`);
+}
 $("btnWbReset").onclick=async()=>{
   if(!await askConfirm("Every port's white balance goes back to full on every colour.",
         {title:"Reset white balance?",ok:"Reset",danger:true})) return;
