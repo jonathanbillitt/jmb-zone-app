@@ -348,6 +348,49 @@
      the primary answer on top, Cancel at the bottom. */
   #cfOv .ctlrow.stack { flex-direction:column-reverse; align-items:stretch; gap:8px; }
   #cfOv .ctlrow.stack button { flex:none; width:100%; white-space:nowrap; }
+  /* Plan offline (2026-12-03): the plan list and Load from plan, as the port sheet's box. */
+  #planOv, #lfpOv { position:fixed; inset:0; background:rgba(5,8,12,.82); display:flex; align-items:flex-start;
+                    justify-content:center; z-index:11; padding-top:max(24px,6vh); overflow-y:auto; }
+  #planOv .box, #lfpOv .box { background:var(--card); border:1px solid var(--line); border-radius:16px;
+                    width:min(400px,94vw); padding:20px; margin-bottom:24px; text-align:left; }
+  #planOv .row label { width:auto; margin-right:10px; }
+  .plrow { display:flex; align-items:center; gap:10px; padding:9px 0; border-top:1px solid var(--line); }
+  .plrow:first-child { border-top:none; }
+  .plrow .pn { width:22px; height:22px; border-radius:50%; background:var(--card2); border:1px solid var(--line);
+               font-size:12px; display:grid; place-items:center; flex:none; font-variant-numeric:tabular-nums; }
+  .plrow img { width:46px; height:30px; object-fit:contain; flex:none; }
+  .plrow .pt { flex:1; min-width:0; cursor:pointer; }
+  .plrow .pt b { font-size:14px; font-weight:600; }
+  .plrow .pt .mini { margin:2px 0 0; line-height:1.35; }
+  .plrow .ord { display:flex; flex-direction:column; gap:4px; flex:none; }
+  .plrow .ord button { padding:3px 9px; font-size:11px; line-height:1; min-height:0; }
+  .plrow .ty { font-size:11px; color:var(--dim); margin-left:6px; font-weight:400; }
+  .plrow .any { color:var(--dim); font-style:italic; }
+  .plrow .warn { color:var(--warn); }
+  .plrow .done { color:var(--ok); }
+  .plrow .pbadge { font-size:11px; padding:1px 6px; border-radius:6px; border:1px solid var(--line); color:var(--dim);
+                   white-space:nowrap; margin-left:6px; font-weight:400; }
+  .plrow .pbadge.ok { color:var(--ok); border-color:var(--ok); }
+  #lfpList .plrow { cursor:pointer; }
+  #lfpList .plrow .rad { width:18px; height:18px; border-radius:50%; border:2px solid var(--line); flex:none; box-sizing:border-box; }
+  #lfpList .plrow.sel .rad { border-color:var(--acc); background:radial-gradient(var(--acc) 0 45%, transparent 50%); }
+  #lfpList .plrow.no { opacity:.38; cursor:default; }
+  #lfpPicks .cfpick { display:flex; align-items:center; gap:10px; padding:8px 0; border-top:1px solid var(--line); cursor:pointer; }
+  #lfpPicks .cfpick b { width:86px; flex:none; font-size:13px; white-space:nowrap; }
+  #lfpPicks .cfpick .pv { flex:1; min-width:0; text-align:left; line-height:1.35; white-space:normal; font-size:13px; color:var(--dim); }
+  #lfpPicks .cfpick.off b, #lfpPicks .cfpick.off .pv { opacity:.4; }
+  #planBan { display:flex; flex:1 1 100%; box-sizing:border-box; align-items:center; gap:8px; margin:8px 0 2px; padding:8px 10px;
+             border-radius:12px; border:1px solid var(--acc); background:rgba(77,163,255,.10); }
+  #planBan.hidden { display:none; }
+  #planBan .pbt { flex:1; min-width:0; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #planBan .pbt b { color:var(--acc); letter-spacing:.06em; margin-right:4px; }
+  #planBan button { padding:6px 12px; flex:none; }
+  #planBan #pbPrev, #planBan #pbNext { padding:6px 10px; font-size:16px; line-height:1; }
+  .planonly { display:none; }
+  body.plan .planonly { display:block; }
+  body.plan #hkLive, body.plan #identMsg, body.plan #snRow, body.plan #lfpRow,
+  body.plan .ctlrow:has(#btnFactory), body.plan .ctlrow:has(#btnFactory) + .mini { display:none !important; }
+  #plHint { margin-top:10px; color:var(--acc); }
   /* Toast: a short confirmation that needs no tap, sitting just above the nav. */
   #toast { position:fixed; left:50%; bottom:calc(76px + env(safe-area-inset-bottom));
            transform:translateX(-50%); max-width:92vw; z-index:13;
@@ -952,6 +995,11 @@
     <span>Power fault (inrush board): outputs held. Check the mains side, then clear the fault.</span>
     <button id="pwrfClr" class="danger">Clear fault</button>
   </div>
+  <!-- Plan offline: a planned unit is open (the demo engine stands in for it). Pinned with the
+       pills so it is never mistaken for a live unit; ‹ › step through the plan, Plan = the list. -->
+  <div id="planBan" class="hidden"><span class="pbt"><b>PLAN</b> <span id="pbTxt"></span></span>
+    <button id="pbPrev" aria-label="Previous unit">&#8249;</button><button id="pbNext" aria-label="Next unit">&#8250;</button>
+    <button id="pbBack" class="primary">Plan</button></div>
   <div id="thruBan" class="hidden" role="status">DMX thru held: a Universe patch is passing, the units after this one get no DMX for a moment.</div>
   <!-- No DEMO pill (user, 2026-10-04: "let's lose the demo pill"): Demo is
        marked by the header alone — the button reads Exit, the name Demo Rig. -->
@@ -970,14 +1018,19 @@
     Chrome/Edge only — on iPhone use the Bluefy browser. Bluetooth on.</div>
     </div>
     <div id="unitPick">
-      <button data-ports="1"><img src="unit-zone.webp" alt=""><span>zOne</span></button>   <!-- the art name, like 4our / 8ight (user, 2026-11-11) -->
-      <button data-ports="4"><img src="unit-four.webp" alt=""><span>4our</span></button>
-      <button data-ports="8"><img src="unit-eight.webp" alt=""><span>8ight</span></button>
+      <!-- The three wordmarks, not the written names (user, 2026-12-03: "4our" only reads as the logo) -->
+      <button data-ports="1"><img src="unit-zone.webp" alt=""><span class="pmk" data-n="1" data-h="18"></span></button>
+      <button data-ports="4"><img src="unit-four.webp" alt=""><span class="pmk" data-n="4" data-h="18"></span></button>
+      <button data-ports="8"><img src="unit-eight.webp" alt=""><span class="pmk" data-n="8" data-h="18"></span></button>
     </div>
     <button type="button" id="unitAll">Not listed? Show all units</button>
     <div class="ctlrow" id="helloRow">
       <button id="btnDemo">Demo mode</button>
+      <!-- Plan offline (Jonathan 2026-12-03, mock approved: "build it love this"): set up every unit
+           of a rig on the phone before site, in Universe order; on site each unit loads its entry. -->
+      <button id="btnPlan">Plan offline</button>
     </div>
+    <div class="mini hidden" id="plHint"></div>   <!-- the plan in hand, named -->
   </div>
 
   <!-- fetchpriority high: on the first load after an update the caches are
@@ -1244,7 +1297,7 @@
         </div>
         <!-- Power link counts (BOX-24, docs/POWER_LINK_INRUSH.md): a hardware
              fact, so shown whatever the firmware; behind the hand (user, 2026-10-29). -->
-        <div class="mini" style="margin:2px 0 6px">Power link: up to 16 Zones, 4 4ours or 2 8ights on one 16&nbsp;A supply.</div>
+        <div class="mini" style="margin:2px 0 6px">Power link on one 16&nbsp;A supply: up to 16 × <span class="pmk" data-n="1"></span>, 4 × <span class="pmk" data-n="4"></span> or 2 × <span class="pmk" data-n="8"></span>.</div>
         <div class="row" id="cfoldRow"><label>Current fold</label>
           <select id="setCfold" style="width:90px"><option value="1">On</option>
             <option value="0">Off</option></select>
@@ -1278,9 +1331,9 @@
         <div class="row"><label>Model</label>
           <select id="setVariant" style="width:150px">
             <option value="">auto-detect</option>
-            <option value="1">JMB Zone (1 port)</option>
-            <option value="4">JMB 4our (4 ports)</option>
-            <option value="8">JMB 8ight (8 ports)</option>
+            <option value="1">Zone (1 port)</option>   <!-- a list holds no logo: the port count names them -->
+            <option value="4">4 ports</option>
+            <option value="8">8 ports</option>
           </select>
           <button id="btnVariant">Set</button>
         </div>
@@ -1293,7 +1346,7 @@
       <div style="border-top:1px solid var(--line);margin-top:12px;padding-top:10px">
       <!-- Reset all ports and its Undo left Setup (user, 2026-10-02): Clear
            all on the Control dashboard is the reset, with Undo beside it. -->
-      <div class="ctlrow across">
+      <div class="ctlrow across" id="hkLive">   <!-- live-unit only: hidden on a planned unit -->
         <button id="btnIdent">Flash to find</button>
         <button id="btnPin">Change PIN…</button>
         <button id="btnDisc" class="danger">Disconnect</button>
@@ -1308,6 +1361,15 @@
       </div>
       <div class="mini">Everything: ID, curve, apply mode, all port patch +
       looks + effects, and this phone's scenes — one shareable file.</div>
+      <!-- Plan offline: load this unit from the phone's plan (also offered on connect). -->
+      <div class="ctlrow hidden" id="lfpRow" style="margin-top:8px"><button id="btnLfp" style="flex:1">Load from plan…</button></div>
+      <!-- A planned unit (body.plan): its optional serial, and Duplicate / Remove in place of
+           Flash / PIN / Disconnect / Factory reset, which mean nothing offline. -->
+      <div class="planonly" style="margin-top:10px">
+        <div class="row"><label>Serial</label><input type="text" id="plSn" maxlength="9" autocomplete="off" spellcheck="false" style="flex:1;text-transform:uppercase"></div>
+        <div class="mini">Optional. With it this entry finds its own unit on site; without it, the first unit of this model takes it.</div>
+        <div class="ctlrow across" style="margin-top:8px"><button id="plDup">Duplicate unit</button><button id="plDel" class="danger">Remove from plan</button></div>
+      </div>
       <div class="mini" id="impStatus"></div>
       <div class="mini" id="fwLine" data-help></div>   <!-- firmware, ports, last boot: behind the hand -->
       <div class="row" data-help style="margin-top:8px"><label>Hardware</label>   <!-- behind the hand (user, 2026-10-02) -->
@@ -1560,6 +1622,38 @@
   <button id="btDisc" class="danger">Disconnect</button>
   <button id="btDemoExit" class="danger hidden">Exit demo</button>
   <button id="btClose">Close</button>
+</div></div>
+
+<!-- Plan offline (Jonathan 2026-12-03): the plan = the rig's units in Universe order, each a whole
+     settings file plus its model and optional serial; kept on this phone (localStorage jmbPlan),
+     carried as a .jmbrig file or a spreadsheet (CSV, a line per port). -->
+<div id="planOv" class="hidden"><div class="box">
+  <div class="wbhead"><b>Plan</b><button id="plDone" style="padding:6px 14px">Done</button></div>
+  <div class="row" style="margin-top:10px"><label>Rig</label><input type="text" id="plName" maxlength="32" autocomplete="off" style="flex:1"></div>
+  <div class="mini">Each unit in Universe order. Tap one to set it up; nothing is sent until you connect on site.</div>
+  <div id="plList" style="margin-top:8px"></div>
+  <div class="ctlrow across" style="margin-top:10px"><button data-add="1" aria-label="Add a Zone">+ <span class="pmk" data-n="1" data-h="17"></span></button><button data-add="4" aria-label="Add a four-port">+ <span class="pmk" data-n="4" data-h="17"></span></button><button data-add="8" aria-label="Add an eight-port">+ <span class="pmk" data-n="8" data-h="17"></span></button></div>
+  <div class="ctlrow across" style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><button id="plOpen">Open rig…</button><button id="plSave">Save rig</button></div>
+  <div class="ctlrow across" style="margin-top:8px"><button id="plCsvIn">Import CSV…</button><button id="plCsvOut">Export CSV</button></div>
+  <input type="file" id="plFile" accept=".jmbrig,.json,application/json" class="hidden">
+  <input type="file" id="plCsvFile" accept=".csv,text/csv" class="hidden">
+  <div class="mini">A rig file carries every unit's full settings. CSV is for a spreadsheet: a line per port.</div>
+  <div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px">
+    <button id="plSend" disabled style="width:100%">Send rig down the Universe</button>
+    <div class="mini">Connected to the first unit in the line: every unit set to Listen takes its own entry, by serial, else by its place in the line. Needs the next controller firmware.</div>
+  </div>
+</div></div>
+<!-- Load from plan: on connect (when the plan holds an entry this unit can take) and from Setup. -->
+<div id="lfpOv" class="hidden"><div class="box">
+  <div class="wbhead"><b>Load from plan</b><button id="lfpX" style="padding:6px 14px">Close</button></div>
+  <div class="mini" id="lfpThis" style="margin-top:6px"></div>
+  <div class="mini" id="lfpQ" style="margin-top:10px">Which planned unit is this?</div>
+  <div id="lfpList"></div>
+  <div class="mini" id="lfpWhat" style="margin-top:12px">What it takes:</div>
+  <div id="lfpPicks"></div>
+  <div class="ctlrow" style="margin-top:14px"><button id="lfpNo" style="flex:1">Not now</button><button id="lfpGo" class="primary" style="flex:1">Load</button></div>
+  <button id="lfpAll" disabled style="width:100%;margin-top:8px">Whole rig down the Universe</button>
+  <div class="mini">Load sets this unit only. Whole rig, from the first unit in the line, sets every unit set to Listen in one go (next controller firmware).</div>
 </div></div>
 
 <!-- Port card sheet: holds one port's Patch / Output / Protection rows while open -->
@@ -1851,7 +1945,7 @@ const FAULTS = [[0x01,"OCP"],[0x02,"TEMP"],[0x04,"TEMP B"],[0x08,"SHORT"],
 let dev=null, cmdChar=null, stateChar=null, authed=false, authTimer=null;
 // Bump on every deploy — shown in Setup, the fastest way to spot a stale
 // cached copy on a phone.
-const APP_VER="2026-12-03b.serial";
+const APP_VER="2026-12-03c.plan";
 // Over-current ceiling in amps, from the controller's fitted-shunt key (SH):
 // 6.5 A on 10 mΩ boards (sense chain clips at 6.59 A), 6.75 A on 5 mΩ.
 function ocpCapA(){ return (typeof kv!=="undefined" && kv.SH==="5") ? 6.75 : 6.5; }
@@ -1981,7 +2075,8 @@ const UNIT_MODELS={1:{k:"zone",name:"JMB zOne"},4:{k:"four",name:"JMB 4our"},8:{
 let pickedPorts=0;
 function unitFromName(n){ const m=/\b(Zone|one|4our|8ight)\b/i.exec(n||""); if(!m) return 0; const w=m[1].toLowerCase(); return w==="4our"?4:w==="8ight"?8:1; }
 function unitShot(){ const n=+(typeof kv!=="undefined"&&kv.PORTS)||0, u=UNIT_MODELS[pickedPorts||unitFromName(devName())||(n>=8?8:n>=4?4:n?1:0)];
-  return u ? `<div class="unitshot"><img src="unit-${u.k}.webp" alt=""><b>${u.name}</b><div class="mini">${esc(devName())}</div></div>` : ""; }     // the connect screen always starts at the top
+  const n2={zone:1,four:4,eight:8}[u&&u.k];   // the model's wordmark, not its written name (user, 2026-12-03)
+  return u ? `<div class="unitshot"><img src="unit-${u.k}.webp" alt=""><b>${prodMark(n2,24)||u.name}</b><div class="mini">${esc(devName())}</div></div>` : ""; }     // the connect screen always starts at the top
 // The connect screen is a fixed column that cannot be scrolled by hand, so a
 // stale scroll offset is a trap: Chrome restores the old position on a reload
 // (the app update button reloads from the foot of the Setup tab) and on a
@@ -2292,6 +2387,7 @@ async function onDisconnected(){
   if(typeof pcClose==="function") pcClose();  // a port sheet (and the WB preview in it) must not outlive its controller
   otaNoteDrop();                            // capture WHERE an update died
   dismissConfirm();                         // never leave a dead prompt on screen
+  if(typeof lfpClose==="function") lfpClose();   // nor a Load from plan for a unit that has gone
   if(busy){ cmdChar=null; return; }         // a connect/reconnect owns the link
   busy=true;
   authed=false; cmdChar=null; pinGen++; clearTimeout(authTimer);   // no PIN wait outlives its link
@@ -2762,6 +2858,7 @@ function onState(str){
     if(pinPending){ savePin(pinPending==="0123"?"":pinPending); pinPending=""; }
     dropPrevPin();                 // the PIN in force is known now
     hideOverlay(); showApp();
+    lfpOffer();                    // Plan offline: this unit's entry, a moment after the intro
   }
   const pstr={};
   // A new cycle starts at "JMB;". Keys the firmware sends only while a thing
@@ -3028,8 +3125,9 @@ function renderControl(){
     card.classList.toggle("dmxlock", (dmxLive||testOn) && !demoOn);
     const on=m.O===1, flt=(m.F||0)!==0, quiet=portQuiet(idx);
     const bOn=$("on"+p);
-    bOn.textContent=quiet?"no data":on?"online":"offline";
-    bOn.className="badge "+(quiet?"fault":on?"on":"off");
+    const planned=document.body.classList.contains("plan");   // Plan offline: no port, not a fault
+    bOn.textContent=planned?"planned":quiet?"no data":on?"online":"offline";
+    bOn.className="badge "+(planned?"":quiet?"fault":on?"on":"off");
     bOn.title=quiet?"No reading from this port for a few seconds: what the card shows is the last one received, not live.":"";
     const bF=$("flt"+p);
     if(flt){ bF.classList.remove("hidden"); bF.textContent=faultWords(m.F)||"FAULT"; }
@@ -4294,7 +4392,8 @@ function renderPortInfo(){
     $("pih"+p).innerHTML=`Port ${p}${m.L?` <span class="pilabel">· ${esc(m.L)}</span>`:""}`;
     const bf=$("pif"+p); bf.classList.toggle("hidden",!fw); bf.textContent=fw;
     const bo=$("pio"+p), quiet=portQuiet(idx);
-    bo.className="badge "+(quiet?"fault":on?"on":"off"); bo.textContent=quiet?"no data":on?"online":"offline";
+    const planned=document.body.classList.contains("plan");
+    bo.className="badge "+(planned?"":quiet?"fault":on?"on":"off"); bo.textContent=planned?"planned":quiet?"no data":on?"online":"offline";
     bo.title=quiet?"No reading from this port for a few seconds: the figures below are the last ones received, not live.":"";
     card.classList.toggle("quiet",quiet);
     faultChoreo("pi"+p, card, !!fw);
@@ -4370,6 +4469,22 @@ function buildConnectMarks(){
       + `</span>`).join("");
 }
 buildConnectMarks();
+// The model's wordmark inline, in place of the written name (Jonathan 2026-12-03: "use the logos over
+// 4our and 8ight wherever possible ... it only works as the logo as its the other way around").
+// h = height in px (default 1.5em, about the cap height of the text beside it); the eight's mask id is
+// made unique per copy so two on one screen never share it. <span class="pmk" data-n="4"></span> in the
+// HTML is filled by fillMarks(); a plain-text place (toast, field, file name) names no model at all.
+let pmkSeq=0;
+function prodMark(n,h){
+  const s=PROD_MARKS[n]; if(!s) return "";
+  const id="pmk-eight-"+(++pmkSeq), ht=h?h+"px":"1.5em";
+  return `<span class="pmk" role="img" aria-label="${({1:"Zone",4:"Four",8:"Eight"})[n]}">`+
+    s.replace(/desc-am-eight/g,id).replace(/style="height:44px;[^"]*"/,`style="height:${ht};width:auto;display:inline-block;vertical-align:middle"`)+`</span>`;
+}
+function fillMarks(root){
+  (root||document).querySelectorAll("span.pmk[data-n]").forEach(el=>{ if(!el.querySelector("svg")) el.outerHTML=prodMark(+el.dataset.n,+el.dataset.h||0); });
+}
+fillMarks();
 // Self-check (2026-10-03: on the phone the row went missing after an in-app
 // update and came back on a restart; never seen on the desktop). A beat after
 // load and on every pageshow, while the connect card is up: an empty row is
@@ -5798,7 +5913,7 @@ $("devCmd").addEventListener("keydown",e=>{ if(e.key==="Enter") $("devSend").cli
 $("btnVariant").onclick=async()=>{
   const v=$("setVariant").value;
   if(!v){ tellUser("Pick a model first, then tap Set.",{title:"Model"}); return; }
-  const names={1:"JMB Zone",4:"JMB 4our",8:"JMB 8ight"};
+  const names={1:"a Zone (1 port)",4:"4 ports",8:"8 ports"};
   if(!await askConfirm(`This controller will be set to ${names[v]} and restart.`,
                        {title:"Set model?",ok:"Set and restart"})) return;
   setupTouched=Date.now();
@@ -6260,12 +6375,15 @@ function lookQueue(list){
   });
   return q;
 }
-function portQueue(list,skipped){
-  const q=[];
+// pk (Load from plan's picks) = which groups go: patch, looks, labels, output, prot. Without it,
+// everything (Import). A plan entry may also carry wh / am, the five-output white and amber looks.
+function portQueue(list,skipped,pk){
+  const q=[], has=k=>!pk||!!pk[k];
   list.slice(0,ports.length).forEach((t0,i)=>{
     const p=i+1;
     if(!t0 || typeof t0!=="object") return;               // a hand-edited file's null entry
     const t=t0;
+    if(has("patch")){
     // A Mode this controller cannot run is not sent: the firmware would clamp
     // it to the last code it knows, Dim 2ch 16-bit (B1). The port keeps its own.
     const pe=Math.round(+t.pe||0), peOk=persAvail(pe);
@@ -6274,14 +6392,20 @@ function portQueue(list,skipped){
     // personality's footprint, so setting personality first stops an imported
     // address (valid for its own personality) getting clamped low.
     if(peOk) q.push(`P${p}.PERS=${pe}`);
-    q.push(`P${p}.ADDR=${t.a??1}`,`P${p}.HEAD=${t.h??0}`,
-           `P${p}.RGB=${t.r??0},${t.g??0},${t.b??0}`,
+    q.push(`P${p}.ADDR=${t.a??1}`,`P${p}.HEAD=${t.h??0}`);
+    }
+    if(has("looks")){
+    q.push(`P${p}.RGB=${t.r??0},${t.g??0},${t.b??0}`,
            `P${p}.DIM=${t.d??100}`,`P${p}.FX=${t.x??0}`,
            `P${p}.FXS=${t.s??128}`,`P${p}.MAN=${t.m?1:0}`);
-    if(t.l!==undefined){
+    if(t.wh!=null && ports[i] && ports[i].WH!=null) q.push(`P${p}.WH=${Math.max(0,Math.round(+t.wh||0))}`);
+    if(t.am!=null && ports[i] && ports[i].AM!=null) q.push(`P${p}.AM=${Math.max(0,Math.round(+t.am||0))}`);
+    }
+    if(has("labels") && t.l!==undefined){
       const lv=String(t.l).replace(/[^\x20-\x7E]/g,"").trim().slice(0,16);
       q.push(`P${p}.LABEL=${lv?hexEnc(lv):"0"}`);
     }
+    if(has("output")){
     if(t.pw!==undefined) q.push(`P${p}.PWM=${t.pw}`);
     if(Array.isArray(t.wb) && (t.wb.length===3 || t.wb.length===5) && wbOf(p)){
       const c=v=>Math.max(0,Math.min(255,Math.round(+v||0)));
@@ -6293,9 +6417,12 @@ function portQueue(list,skipped){
       const kc=String(t.kc).trim();
       if(kc==="" || /^\d{4,5}:-?\d{1,4}:-?\d{1,3}(,\d{4,5}:-?\d{1,4}:-?\d{1,3}){0,2}$/.test(kc)){ q.push(`P${p}.KC=${kc}`); kv["KC"+p]=kc; }
     }
+    }
+    if(has("prot")){
     if(t.oc!==undefined) q.push(`P${p}.OCP=${t.oc}`);
     if(t.ot!==undefined) q.push(`P${p}.OT=${t.ot}`);
-    if(t.cv!==undefined) q.push(`P${p}.CURVE=${t.cv}`);
+    }
+    if(has("output") && t.cv!==undefined) q.push(`P${p}.CURVE=${t.cv}`);
     for(const k of ["R","G","B","D","X","S","ADDR","HEAD","PERS","L","PWM","OCP","OT","CRV"])
       hot[p+"."+k]=Date.now()+4000;
   });
@@ -6324,21 +6451,27 @@ $("btnFactory").onclick=async()=>{
 };
 
 // ---------- settings export / import ----------
-$("btnExport").onclick=async()=>{
-  const ctlSc = scCtl() ? await scFetchAll($("impStatus")) : null;   // the controller's scenes, read back
+// The settings file's body, from the state in hand (scenes added by Export). The plan keeps each
+// planned unit as one of these, so a plan entry IS a settings file (Plan offline, 2026-12-03).
+function settingsData(){
   const data={ app:"jmb-zone", ver:1, exported:new Date().toISOString(),
     device:devName(),
     cid:+(kv.CID||0), name:hexDec(kv.CN), amode:+(kv.AM||0),
     ports:ports.map(m=>({a:m.A??1,h:m.H??0,pe:m.PE??0,m:m.M??0,
                          r:m.R??0,g:m.G??0,b:m.B??0,d:m.D??100,
                          x:m.X??0,s:m.S??128,l:m.L||"",
-                         pw:m.PW??0,oc:m.OC??6500,ot:m.OT??80,cv:m.CV??0})),
-    scenes:ctlSc||loadScenes() };
+                         pw:m.PW??0,oc:m.OC??6500,ot:m.OT??80,cv:m.CV??0})) };
   // White balance and the PWM library's custom entries, when the firmware has them
   data.ports.forEach((t,i)=>{ const w=wbOf(i+1); if(w) t.wb=WB_CH(w).map(c=>w[c]); });
   if(kcSupported()) data.ports.forEach((t,i)=>{ t.kc=String(kv["KC"+(i+1)]??"").trim(); });   // Kelvin calibration (FW-97), "" = none
   if(pwLim()) data.pwc=[0,1,2].map(k=>{ const c=pwCustom(k); return c?{hz:c.hz}:null; });
   if("CPD1" in kv) data.cpd=[1,2,3,4].map(k=>cpdOf(k)?kv["CPD"+k]:null);   // the four custom presets, as sent
+  return data;
+}
+$("btnExport").onclick=async()=>{
+  const ctlSc = scCtl() ? await scFetchAll($("impStatus")) : null;   // the controller's scenes, read back
+  const data=settingsData();
+  data.scenes=ctlSc||loadScenes();
   // octet-stream (not application/json) so the browser keeps the .jmb name as-is
   // instead of appending ".json" → the file was saving as "...jmb.json".
   const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/octet-stream"});
@@ -6346,7 +6479,7 @@ $("btnExport").onclick=async()=>{
   a.href=URL.createObjectURL(blob);
   {
     const n=+(kv.VAR ?? kv.PORTS ?? 0);
-    const prod=n===1?"zone":n===8?"8ight":"4our";
+    const prod=n===1?"zone":n===8?"eight":"four";   // file names spell the model out (no "4our" written, 2026-12-03)
     // Local date + HHMM so same-day exports stay distinct and sort in order.
     const d=new Date(), p2=x=>String(x).padStart(2,"0");
     const ds=`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}`;
@@ -6985,6 +7118,7 @@ function setDemoUi(on){
   $("btnConnect").textContent=on?"Exit":"Connect";   // "Exit demo" wrapped at 360 px
 }
 function exitDemo(){
+  if(document.body.classList.contains("plan")) planSnap();   // a planned unit keeps its last edits
   clearInterval(demoTimer); demoTimer=null;
   clearInterval(demoFlkTimer); demoOn=false;
   location.reload();
@@ -8022,12 +8156,12 @@ function demoTxState(){
   return `TXA=${demoF.txa};TXN=${chs.length};TXL=${shown.join(",")};`;
 }
 function demoState(){
-  const P=(n,d)=>`P${n}=A${d.a},PE${d.pe},M${d.m??1},R${d.r},G${d.g},B${d.b},WH${d.wh??0},AM${d.am??0},D${d.d??80},O1,F00,X${d.x},S${d.s??128},H${d.h??n},`+
+  const P=(n,d)=>`P${n}=A${d.a},PE${d.pe},M${d.m??1},R${d.r},G${d.g},B${d.b},WH${d.wh??0},AM${d.am??0},D${d.d??80},O${demoF.plan?0:1},F00,X${d.x},S${d.s??128},H${d.h??n},`+
     `IA${120+n*40},IB${118+n*40},T${240+n*15},RX${1000*n},CE0,PW${d.pw??7},OC${d.oc??6750},OT${d.ot??80},CV${d.cv??0},TX${1000*n},TO0,EC0,PH1,PF521,KA1000,KB1000,L${d.l||0};`;
   const W=(n,d)=>{ const w=d.wb||[255,255,255,255,255]; return `W${n}=${w[0]},${w[1]},${w[2]},${w[3]??255},${w[4]??255},${d.wbp||0};`; };
   const PWC=demoF.pwc.map((c,k)=>`PWC${k+1}=${c?`${c.hz},${pwActual(c.hz)}`:"0,0"};`).join("");
   onState(
-    `JMB;FW=demo;PORTS=${demoF.var};CID=${demoF.cid??7};DMX=1;FPS=44;DI=0;CRV=1;AM=${demoF.am??1};DLR=${demoF.dlr||0};RDMEN=${demoF.rdm||0};PWRF=0;CO=${Array.from({length:demoF.var},(_,i)=>(demoF.co||[])[i]||"12345").join(",")};DK=${demoF.dk?1:0};DKT=${demoF.dkt||120};DKN=0;CARD=${demoF.card??1};RFW=12,3,0,0;PRS=${Array.from({length:demoF.var},(_,i)=>i===1?"3:1:1:0:2":"1:0:1:0:2").join(",")};SL=512;SC=0;ASC=3;ERR=0;`+
+    `JMB;FW=demo;PORTS=${demoF.var};CID=${demoF.cid??7};DMX=${demoF.plan?0:1};FPS=44;DI=0;CRV=1;AM=${demoF.am??1};DLR=${demoF.dlr||0};RDMEN=${demoF.rdm||0};PWRF=0;CO=${Array.from({length:demoF.var},(_,i)=>(demoF.co||[])[i]||"12345").join(",")};DK=${demoF.dk?1:0};DKT=${demoF.dkt||120};DKN=0;CARD=${demoF.card??1};RFW=12,3,0,0;PRS=${Array.from({length:demoF.var},(_,i)=>i===1?"3:1:1:0:2":"1:0:1:0:2").join(",")};SL=512;SC=0;ASC=3;ERR=0;`+
     "RDM=42;ANS=42;AGE=23;"+`SN=${({1:"ZN",4:"4R",8:"8T"})[demoF.var]||"4R"}-A1B2C3;`+   // the serial line (FW 3.4.1 SN=)
     `CAPON=${demoF.capon};CAPMS=${demoF.capon?Date.now()-demoF.capt0:0};CFL=43;CFH=45;`+
     `VAR=${demoF.var};VARM=${demoF.varm};BTN=${demoF.btn};`+
@@ -8231,6 +8365,287 @@ $("btnDemo").onclick=()=>{
   clearInterval(demoTimer);
   demoTimer=setInterval(demoState,3000);   // keep state fresh across tab hops
 };
+// ---------- Plan offline (Jonathan 2026-12-03; mock approved: keep serial, pop up on connect,
+// a CSV line per port) ----------
+// The plan is the rig's units in Universe order, kept on this phone. Each entry = {type (ports),
+// sn (optional serial), set (a settings file: settingsData() + prot + dlr + per-port wh/am),
+// loaded / loadedSn (when and onto which serial it was last loaded)}. A planned unit is edited
+// in the normal app on the demo engine (body.plan); every change is copied back into its entry.
+// On site, connecting to a unit offers Load from plan: the entry with its serial, else the first
+// of its model not yet loaded. "Send rig down the Universe" waits on the firmware rig baton.
+// Models are shown by their wordmarks (prodMark), never written (user, 2026-12-03).
+const PLAN_KEY="jmbPlan", PL_IMG={1:"unit-zone.webp",4:"unit-four.webp",8:"unit-eight.webp"},
+      PL_SNP={1:"ZN",4:"4R",8:"8T"};
+let plan=null, plIdx=-1, plLast="";
+const plClone=o=>JSON.parse(JSON.stringify(o));
+function planLoad(){ try{ const p=JSON.parse(localStorage.getItem(PLAN_KEY)||"null");
+  plan=(p&&Array.isArray(p.units))?p:null; }catch(_){ plan=null; } return plan; }
+function planStore(){ if(!plan) return; try{ localStorage.setItem(PLAN_KEY,JSON.stringify(plan)); }catch(_){} planHintPaint(); }
+const plFoot=pe=>PERS_FOOT[pe]||3;
+// A fresh entry, as a factory-fresh unit (firmware settings_store.h defaults): RGB 8-bit, head = port,
+// dark manual look at dimmer 100, Camera 19.2 kHz (3.x), linear, no trims, limit at the model's
+// max and locked, both folds on, DMX loss = hold. Addresses follow on from the unit before.
+function planNewSet(type,a0,cid,name,pe){
+  pe=pe??0; const ports=[];
+  for(let k=0;k<type;k++) ports.push({a:a0+k*plFoot(pe),h:k+1,pe,m:0,r:0,g:0,b:0,d:100,x:0,s:128,l:"",
+    pw:PWM_CAM19,oc:6750,ot:80,cv:0,wb:[255,255,255,255,255],kc:""});
+  return {app:"jmb-zone",ver:1,cid,name,amode:0,dlr:0,ports,prot:{cl:0,clk:1,cf:1,tf:1}};
+}
+const plName=u=>String(u.set.name||"").trim()||"Unnamed";
+function plRange(u){ let lo=1e9,hi=0;
+  (u.set.ports||[]).slice(0,u.type).forEach(t=>{ const a=+t.a||1; lo=Math.min(lo,a); hi=Math.max(hi,a+plFoot(+t.pe||0)-1); });
+  return [lo===1e9?1:lo,hi]; }
+function plModes(u){ const c={}; (u.set.ports||[]).slice(0,u.type).forEach(t=>{ const n=PERS_NAMES[+t.pe||0]||"?"; c[n]=(c[n]||0)+1; });
+  return Object.entries(c).map(([n,k])=>k>1?`${k} × ${n}`:n).join(", "); }
+function plOverlaps(i){ const [a,b]=plRange(plan.units[i]), hit=[];
+  plan.units.forEach((u,j)=>{ if(j===i) return; const [c,d]=plRange(u); if(a<=d&&c<=b) hit.push(j+1); }); return hit; }
+const plTime=t=>{ const d=new Date(t), p2=x=>String(x).padStart(2,"0"); return `${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+function plRowHtml(u,i,tag){
+  const [lo,hi]=plRange(u), ov=plOverlaps(i);
+  const sn=u.sn?esc(u.sn):`<span class="any">any unit</span>`;   // no serial: the first unit of this model takes it
+  return `<span class="pn">${i+1}</span><img src="${PL_IMG[u.type]}" alt="">`+
+    `<span class="pt"><b>${esc(plName(u))}</b><span class="ty">${prodMark(u.type,16)}</span>${tag||""}`+
+    `<div class="mini">${sn} · ID ${+u.set.cid||0} · DMX ${lo}–${hi}</div>`+   // values: drawn after the hands are armed, never hidden
+    `<div class="mini">${esc(plModes(u))}${ov.length?` · <span class="warn">overlaps ${ov.join(", ")}</span>`:""}`+
+    `${u.loaded?` · <span class="done">loaded ${plTime(u.loaded)}</span>`:""}</div></span>`;
+}
+function planPaint(){
+  $("plName").value=plan.name||"";
+  $("plList").innerHTML=plan.units.map((u,i)=>`<div class="plrow" data-i="${i}">${plRowHtml(u,i)}`+
+    `<span class="ord"><button data-up="${i}"${i?"":" disabled"} aria-label="Move up">▲</button>`+
+    `<button data-dn="${i}"${i<plan.units.length-1?"":" disabled"} aria-label="Move down">▼</button></span></div>`).join("")
+    || `<div class="mini" id="plEmpty">No units yet: add the first one below.</div>`;
+  $("plList").querySelectorAll(".pt").forEach(el=>el.onclick=()=>planEdit(+el.closest(".plrow").dataset.i));
+  $("plList").querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>planMove(+b.dataset.up,-1));
+  $("plList").querySelectorAll("[data-dn]").forEach(b=>b.onclick=()=>planMove(+b.dataset.dn,1));
+}
+function planMove(i,d){ const j=i+d; if(j<0||j>=plan.units.length) return;
+  [plan.units[i],plan.units[j]]=[plan.units[j],plan.units[i]];
+  if(plIdx===i) plIdx=j; else if(plIdx===j) plIdx=i;
+  planStore(); planPaint(); planBanPaint(); }
+function planOpen(){ planSnap(); if(!planLoad()){ plan={name:"My rig",units:[]}; planStore(); }
+  planPaint(); $("planOv").classList.remove("hidden"); }
+function planClose(){ $("planOv").classList.add("hidden"); }
+// The open planned unit, copied back from the state the demo engine is showing.
+function planSnap(){
+  if(plIdx<0 || !plan || !plan.units[plIdx] || !document.body.classList.contains("plan")) return;
+  const u=plan.units[plIdx], s=settingsData();
+  s.ports.forEach((t,i)=>{ const m=ports[i]||{}; if(m.WH!=null) t.wh=m.WH; if(m.AM!=null) t.am=m.AM; });
+  if(hasCtlLimit()){ const clm=+(kv.CLM||68), cl=+(kv.CL||clm);
+    s.prot={cl:cl>=clm?0:cl, clk:kv.CLK==="1"?1:0, cf:+(kv.CF??1), tf:+(kv.TF??1)}; }
+  if("DLR" in kv) s.dlr=+(kv.DLR||0);
+  delete s.exported; delete s.device;
+  const j=JSON.stringify(s); if(j===plLast) return;      // nothing changed: no write
+  plLast=j; u.set=s; planStore(); planBanPaint();         // a rename shows in the PLAN bar
+}
+// A plan entry onto the demo engine (the reverse of settingsData + planSnap).
+function planToDemo(u){
+  const s=u.set||{};
+  for(let k=0;k<8;k++){ const t=(s.ports||[])[k];
+    if(!t){ if(k>=u.type) continue; }
+    const d=t||{a:1+k*3,pe:0,h:k+1};
+    demoP[k]={a:+d.a||1,h:d.h??k+1,pe:+d.pe||0,m:d.m?1:0,r:d.r??0,g:d.g??0,b:d.b??0,wh:d.wh??0,am:d.am??0,d:d.d??100,
+      x:d.x??0,s:d.s??128,l:d.l?hexEnc(String(d.l)):"",pw:d.pw??PWM_CAM19,oc:d.oc??6750,ot:d.ot??80,cv:d.cv??0,
+      wb:Array.isArray(d.wb)?[...d.wb,255,255].slice(0,5):[255,255,255,255,255],kc:d.kc||""}; }
+  const pr=s.prot||{cl:0,clk:1,cf:1,tf:1};
+  Object.assign(demoF,{var:u.type,varm:1,cid:+s.cid||0,am:+s.amode||0,dlr:+s.dlr||0,
+    cl:+pr.cl||0,clk:pr.clk?1:0,cf:pr.cf?1:0,tf:pr.tf?1:0,cx:0,plan:1});
+  const nm=String(s.name||"").trim(); demoF.cn=nm?hexEnc(nm):""; demoF.btn=hexEnc(plName(u));
+  demoF.pwc=[0,1,2].map(k=>{ const c=(s.pwc||[])[k]; return c&&+c.hz>0?{hz:+c.hz}:null; });
+  demoF.cpd=[0,1,2,3].map(k=>{ const c=(s.cpd||[])[k]; return typeof c==="string"?c:null; });
+}
+function planEdit(i){
+  planSnap(); if(!plan||!plan.units[i]) return;
+  plIdx=i; plLast="";
+  planToDemo(plan.units[i]);
+  document.body.classList.add("plan");
+  demoOn=true; demoState(); setDemoUi(true);
+  $("title").textContent="JMB Lighting · plan";
+  planClose(); planBanPaint(); showApp();
+  clearInterval(demoTimer); demoTimer=setInterval(()=>{ demoState(); planSnap(); },3000);   // edits copied back as they land
+}
+function planBanPaint(){
+  const on=plIdx>=0 && plan && plan.units[plIdx] && document.body.classList.contains("plan");
+  $("planBan").classList.toggle("hidden",!on); if(!on) return;
+  const u=plan.units[plIdx];
+  $("pbTxt").innerHTML=`${plIdx+1} of ${plan.units.length} · ${esc(plName(u))} ${prodMark(u.type,16)}`;
+  $("pbPrev").disabled=plIdx<=0; $("pbNext").disabled=plIdx>=plan.units.length-1;
+  if(document.activeElement!==$("plSn")) $("plSn").value=u.sn||"";   // never under a typing finger
+  $("plSn").placeholder=`optional, e.g. ${PL_SNP[u.type]}-1A2B3C`;
+}
+$("btnPlan").onclick=planOpen;
+$("pbBack").onclick=planOpen;
+$("pbPrev").onclick=()=>planEdit(plIdx-1);
+$("pbNext").onclick=()=>planEdit(plIdx+1);
+$("plDone").onclick=()=>{ planSnap(); planClose(); planBanPaint(); };
+$("plName").onchange=()=>{ plan.name=$("plName").value.trim()||"My rig"; planStore(); };
+$("planOv").querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{
+  planSnap();
+  const type=+b.dataset.add, last=plan.units[plan.units.length-1];
+  const a0=last?Math.min(512,plRange(last)[1]+1):1, pe=last?+((last.set.ports||[])[0]||{}).pe||0:0;
+  const n=plan.units.length+1;   // named by its place: "Unit 3" (no model written)
+  plan.units.push({type,sn:"",set:planNewSet(type,a0,n,`Unit ${n}`,pe),loaded:null});
+  planStore(); planPaint(); });
+$("plSn").onchange=()=>{ if(plIdx<0||!plan) return; const u=plan.units[plIdx];
+  const v=$("plSn").value.trim().toUpperCase();
+  if(v && !new RegExp(`^${PL_SNP[u.type]}-[0-9A-F]{6}$`).test(v)){
+    toast(`This model's serial reads ${PL_SNP[u.type]}-1A2B3C`,3500); $("plSn").value=u.sn||""; return; }
+  u.sn=v; planStore(); planBanPaint(); };
+$("plDup").onclick=()=>{ if(plIdx<0) return; planSnap();
+  const c=plClone(plan.units[plIdx]); c.sn=""; c.loaded=null; delete c.loadedSn;
+  c.set.name=(plName(c)+" copy").slice(0,16); c.set.cid=plan.units.length+1;
+  plan.units.splice(plIdx+1,0,c); planStore(); planEdit(plIdx+1); toast("Duplicated: set its addresses and ID"); };
+$("plDel").onclick=async()=>{ if(plIdx<0) return;
+  if(!await askConfirm(`${plName(plan.units[plIdx])} leaves the plan.`,{title:"Remove from plan?",ok:"Remove",danger:true})) return;
+  plan.units.splice(plIdx,1); plIdx=-1; planStore();
+  try{ sessionStorage.setItem("jmbPlanReopen","1"); }catch(_){}
+  demoOn=false; exitDemo(); };                       // out of the removed unit, back to the list
+// Rig file and CSV
+function planDownload(name,text,type){
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type}));
+  a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }
+const planSlug=()=>String(plan.name||"").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-|-$/g,"").toLowerCase()||"rig";
+$("plSave").onclick=()=>{ planSnap(); if(!plan.units.length){ toast("Nothing in the plan yet"); return; }
+  // octet-stream so the browser keeps the .jmbrig name (as Export's .jmb)
+  planDownload(`jmbrig-${planSlug()}.jmbrig`,JSON.stringify({app:"jmb-zone",kind:"rig",ver:1,saved:new Date().toISOString(),
+    name:plan.name,units:plan.units},null,2),"application/octet-stream");
+  toast("Rig file saved"); };
+async function planReplaceOk(n){ return !plan || !plan.units.length ||
+  await askConfirm(`The plan's ${plan.units.length} unit${plan.units.length>1?"s":""} give way to the ${n} in the file.`,{title:"Replace the plan?",ok:"Replace",danger:true}); }
+$("plOpen").onclick=()=>$("plFile").click();
+$("plFile").onchange=async ev=>{ const f=ev.target.files[0]; ev.target.value=""; if(!f) return;
+  let d; try{ d=JSON.parse(await f.text()); }catch(_){ d=null; }
+  const ok=d && d.app==="jmb-zone" && d.kind==="rig" && Array.isArray(d.units);
+  const units=ok?d.units.filter(u=>u&&[1,4,8].includes(+u.type)&&u.set&&Array.isArray(u.set.ports)):[];
+  if(!units.length){ toast("Not a JMB Lighting rig file"); return; }
+  if(!await planReplaceOk(units.length)) return;
+  units.forEach(u=>{ u.type=+u.type; u.sn=String(u.sn||"").toUpperCase(); });
+  plan={name:String(d.name||f.name.replace(/\.jmbrig$/i,"")).slice(0,32),units}; plIdx=-1; planStore(); planPaint();
+  toast(`Opened ${units.length} unit${units.length>1?"s":""}`); };
+const PLAN_CSV="unit,ports,name,serial,id,port,address,mode,label";   // ports = the model: 1, 4 or 8
+$("plCsvOut").onclick=()=>{ planSnap(); if(!plan.units.length){ toast("Nothing in the plan yet"); return; }
+  const q=s=>/[",\r\n]/.test(String(s))?`"${String(s).replace(/"/g,'""')}"`:String(s);
+  const rows=[PLAN_CSV]; plan.units.forEach((u,i)=>(u.set.ports||[]).slice(0,u.type).forEach((t,k)=>rows.push(
+    [i+1,u.type,plName(u),u.sn||"",+u.set.cid||0,k+1,+t.a||1,PERS_NAMES[+t.pe||0],t.l||""].map(q).join(","))));
+  planDownload(`jmbrig-${planSlug()}.csv`,rows.join("\r\n")+"\r\n","text/csv"); toast("CSV exported"); };
+$("plCsvIn").onclick=()=>$("plCsvFile").click();
+$("plCsvFile").onchange=async ev=>{ const f=ev.target.files[0]; ev.target.value=""; if(!f) return;
+  const split=s=>{ const o=[]; let c="",qt=false;
+    for(const ch of s){ if(qt){ if(ch==='"') qt=false; else c+=ch; } else if(ch==='"') qt=true; else if(ch===","){ o.push(c); c=""; } else c+=ch; }
+    o.push(c); return o.map(x=>x.trim()); };
+  const lines=(await f.text()).replace(/^﻿/,"").split(/\r?\n/).filter(s=>s.trim());
+  const MODEL={1:1,4:4,8:8,zone:1,one:1,four:4,eight:8,"4our":4,"8ight":8}, byU={}; let bad=0;   // a hand-made sheet may name them
+  lines.slice(lines.length&&/^unit\s*,/i.test(lines[0])?1:0).forEach(s=>{
+    const [un,mo,nm,sn,id,po,ad,md,lb]=split(s), type=MODEL[String(mo).toLowerCase()];
+    const pe=PERS_NAMES.findIndex(n=>n.toLowerCase()===String(md).toLowerCase()), k=Math.round(+po)-1, a=Math.round(+ad);
+    if(!un||!type||pe<0||!(k>=0&&k<type)||!(a>=1&&a<=512)||(byU[un]&&byU[un].type!==type)){ bad++; return; }
+    const u=byU[un]||(byU[un]={type,sn:"",set:planNewSet(type,a,Math.max(0,Math.min(9999,Math.round(+id)||0)),String(nm||"").slice(0,16),pe),loaded:null});
+    const v=String(sn||"").toUpperCase(); if(v && new RegExp(`^${PL_SNP[type]}-[0-9A-F]{6}$`).test(v)) u.sn=v;
+    Object.assign(u.set.ports[k],{a,pe,l:String(lb||"").replace(/[^\x20-\x7E]/g,"").slice(0,16)}); });
+  const units=Object.keys(byU).sort((a,b)=>(+a)-(+b)||String(a).localeCompare(b)).map(k=>byU[k]);
+  if(!units.length){ toast("No units found in that CSV"); return; }
+  if(!await planReplaceOk(units.length)) return;
+  plan={name:f.name.replace(/\.csv$/i,"").slice(0,32),units}; plIdx=-1; planStore(); planPaint();
+  toast(`Imported ${units.length} unit${units.length>1?"s":""}`+(bad?` · ${bad} line${bad>1?"s":""} skipped`:""),3500); };
+// The connect screen names the plan in hand.
+function planHintPaint(){
+  const h=$("plHint"); if(!h) return; const p=plan||planLoad(), n=p?p.units.length:0;   // never re-reads over the plan in hand
+  h.classList.toggle("hidden",!n);
+  if(n) h.textContent=`Plan in hand: ${p.name}, ${n} unit${n>1?"s":""}. Connect, then pick which one each unit is.`;
+  lfpRowPaint();
+}
+planHintPaint();
+try{ if(sessionStorage.getItem("jmbPlanReopen")){ sessionStorage.removeItem("jmbPlanReopen"); setTimeout(planOpen,300); } }catch(_){}
+addEventListener("pagehide",()=>planSnap());
+// ---------- On site: Load from plan ----------
+let lfpSel=-1;
+const lfpSt={patch:1,labels:1,looks:1,output:1,prot:1,ctl:1};
+const LFP_ROWS=[["patch","Patch"],["labels","Labels"],["looks","Looks"],["output","Output"],["prot","Protection"],["ctl","Controller"]];
+const unitType=()=>+(kv.VAR??kv.PORTS??0);
+function lfpOpen(){
+  if(!planLoad()||!plan.units.length){ toast("No plan on this phone"); return; }
+  const n=unitType(), sn=String(kv.SN||"").trim();
+  $("lfpThis").innerHTML=`This unit: ${prodMark(n,15)||n+" ports"} · ${esc(sn||"no serial")} · ${esc(hexDec(kv.CN)||devName()||"unnamed")}`;
+  const fit=plan.units.map((u,i)=>({u,i})).filter(o=>o.u.type===n);
+  const bySn=sn&&fit.find(o=>o.u.sn===sn), next=fit.find(o=>!o.u.loaded);
+  lfpSel=(bySn||next||fit[0]||{i:-1}).i;
+  $("lfpList").innerHTML=plan.units.map((u,i)=>{
+    const ok=u.type===n, tag=!ok?`<span class="pbadge">other model</span>`
+      : (sn&&u.sn===sn)?`<span class="pbadge ok">serial matches</span>`:"";
+    return `<div class="plrow${ok?"":" no"}" data-i="${i}"><span class="rad"></span>${plRowHtml(u,i,tag)}</div>`; }).join("");
+  $("lfpList").querySelectorAll(".plrow:not(.no)").forEach(r=>r.onclick=()=>{ lfpSel=+r.dataset.i; lfpPaint(); });
+  lfpPaint(); $("lfpOv").classList.remove("hidden");
+}
+function plPwName(pw,s){ if(pw<3) return PWM_STOCK[pw]||"—"; if(pw===PWM_SCRAMBLED) return "Scrambled";
+  if(pw===PWM_CAM19) return "Camera 19.2 kHz"; const c=(s.pwc||[])[pw-3]; return c?`C${pw-2} · ${fmtKhz(+c.hz)}`:`Custom ${pw-2}`; }
+function lfpVal(k,u){
+  if(!u) return "—";
+  const s=u.set, ps=(s.ports||[]).slice(0,u.type), uniq=a=>[...new Set(a)].join(" / ");
+  if(k==="patch"){ const [lo,hi]=plRange(u); return `DMX ${lo}–${hi} · ${plModes(u)}`; }
+  if(k==="labels"){ const l=ps.map(t=>t.l||"—"); return l.every(x=>x==="—")?"none":l.join(", "); }
+  if(k==="looks") return `Dimmer ${ps.map(t=>t.d??100).join(", ")} %`+(ps.some(t=>+t.x)?` · ${ps.filter(t=>+t.x).length} effect${ps.filter(t=>+t.x).length>1?"s":""}`:"");
+  if(k==="output"){ const wb=ps.filter(t=>Array.isArray(t.wb)&&t.wb.some(v=>+v<255)).length, kc=ps.filter(t=>String(t.kc||"").trim()).length;
+    return `${uniq(ps.map(t=>CRV_NAMES[+t.cv||0]||"Linear"))} · ${uniq(ps.map(t=>plPwName(+(t.pw??PWM_CAM19),s)))}`+
+      ` · white balance ${wb?`on ${wb}`:"none"} · Kelvin ${kc?`on ${kc}`:"none"}`; }
+  if(k==="prot"){ const p=s.prot||{}, clm=hasCtlLimit()?+(kv.CLM||68):Math.floor(675*u.type/10);
+    return `Limit ${(((+p.cl||0)||clm)/10).toFixed(1)} A${p.clk?" locked":""} · current fold ${p.cf?"on":"off"} · thermal fold ${p.tf?"on":"off"} · trips per port`; }
+  return `Name ${plName(u)} · ID ${+s.cid||0}${s.dlr?` · DMX loss ${s.dlr} s`:" · holds on DMX loss"}`;
+}
+function lfpPaint(){
+  $("lfpList").querySelectorAll(".plrow").forEach(r=>r.classList.toggle("sel",+r.dataset.i===lfpSel));
+  const u=plan.units[lfpSel];
+  $("lfpPicks").innerHTML=LFP_ROWS.map(([k,l])=>`<label class="cfpick${lfpSt[k]?"":" off"}" data-k="${k}"><b>${l}</b><span class="pv">${esc(lfpVal(k,u))}</span>`+
+    `<span class="toggle sm"><input type="checkbox"${lfpSt[k]?" checked":""}><span></span></span></label>`).join("");
+  $("lfpPicks").querySelectorAll("input").forEach(inp=>inp.onchange=()=>{ lfpSt[inp.closest(".cfpick").dataset.k]=inp.checked?1:0; lfpPaint(); });
+  $("lfpGo").disabled=!u||!Object.values(lfpSt).some(Boolean);
+}
+function lfpClose(){ $("lfpOv").classList.add("hidden"); }
+// The queue a plan entry sends, by group: the Import path (portQueue, applyQueue) plus the
+// controller's limit, lock and folds. Custom PWM entries and presets go in before the ports that
+// use them, and only those the plan holds (a unit's own others are left alone).
+function planQueue(s,pk,skipped){
+  const q=[];
+  if(pk.ctl){ const nm=String(s.name||"").replace(/[^\x20-\x7E]/g,"").trim().slice(0,16);
+    q.push("CID="+Math.max(0,Math.min(9999,+s.cid||0)),"CNAME="+(nm?hexEnc(nm):"0"));
+    if(s.amode!=null) q.push("AMODE="+(+s.amode%3));
+    if(s.dlr!=null && "DLR" in kv) q.push("DLR="+Math.max(0,Math.min(60,+s.dlr||0))); }
+  if(pk.output && Array.isArray(s.pwc) && pwLim()) s.pwc.slice(0,3).forEach((c,k)=>{ const hz=Math.round(+(c&&c.hz)||0); if(hz>0) q.push(`PWC${k+1}=${hz}`); });
+  if(pk.patch && Array.isArray(s.cpd) && "CPD1" in kv) s.cpd.slice(0,4).forEach((c,k)=>{
+    if(typeof c==="string" && /^[0-9A-F]+,[01],\d+,(8|16),[01],\d+(,\d+,\d+,(8|16)){5}$/.test(c)) q.push(`CPD${k+1}=${c}`); });
+  q.push(...portQueue(s.ports||[],skipped,pk));
+  if(pk.prot && s.prot){
+    if(hasCtlLimit()){ const clm=+(kv.CLM||68), cl=Math.round(+s.prot.cl||0), da=(cl<=0||cl>=clm)?0:Math.max(5,cl);
+      q.push("CLOCK=0","PSUDA="+da,"CLOCK="+(s.prot.clk?1:0)); }   // a locked limit takes no PSUDA: unlock, set, lock as planned
+    q.push("CFOLD="+(s.prot.cf?1:0),"TFOLD="+(s.prot.tf?1:0)); }
+  return q;
+}
+$("lfpX").onclick=$("lfpNo").onclick=lfpClose;
+$("btnLfp").onclick=lfpOpen;
+$("lfpGo").onclick=async()=>{
+  const u=plan&&plan.units[lfpSel]; if(!u) return;
+  lfpClose(); toast(`Loading ${plName(u)}…`);
+  const skipped=[];
+  await applyQueue(planQueue(u.set,{...lfpSt},skipped),"Loading "+plName(u),$("impStatus"));
+  u.loaded=Date.now(); u.loadedSn=String(kv.SN||"").trim(); planStore();
+  toast(`${plName(u)} loaded from the plan`+(skipped.length?` · Mode kept on port${skipped.length>1?"s":""} ${skipped.join(", ")}`:""),3500);
+};
+// Offered once per unit per app session, after the unlock: when the plan holds this unit's serial
+// (not yet loaded onto it), or a not-yet-loaded entry of its model.
+const lfpOffered=new Set();
+function lfpOffer(){
+  setTimeout(()=>{
+    if(demoOn || !authed || !planLoad() || !plan.units.length) return;
+    const key=String(kv.SN||"").trim()||devName()||""; if(lfpOffered.has(key)) return;
+    const n=unitType(), sn=String(kv.SN||"").trim(), fit=plan.units.filter(u=>u.type===n);
+    if(!fit.length) return;
+    if(sn && plan.units.some(u=>u.loadedSn===sn)) return;            // this unit already took its entry
+    if(!(sn&&fit.some(u=>u.sn===sn)) && fit.every(u=>u.loaded)) return;
+    if(!$("cfOv").classList.contains("hidden") || !$("overlay").classList.contains("hidden")) return;
+    lfpOffered.add(key); lfpOpen();
+  },2500);
+}
+function lfpRowPaint(){ const r=$("lfpRow"), p=plan||planLoad(); if(r) r.classList.toggle("hidden",!(p&&p.units.length)); }
+lfpRowPaint();
 // ---------- Phone back button (user, 2026-11-13) ----------
 // "one back press takes you to the tab you were in before opening the pop up; then an additional
 // press takes you home": back closes an open pop-up first (as its own Cancel / close would), then
@@ -8276,6 +8691,8 @@ const BACK_POPS=[                       // topmost first: the pop-up, and how it
                                         // on Diag (Jonathan 2026-11-30: "needs to close the view not back
                                         // out to control tab")
   ["cfOv",    ()=>$("cfNo").click()],   // a confirm: back = Cancel
+  ["lfpOv",   ()=>lfpClose()],          // Load from plan: back = Not now
+  ["planOv",  ()=>$("plDone").click()], // the plan list: back = Done
   ["overlay", ()=>$("pinCancel").click()],   // the PIN prompt: back = its Disconnect
   ["docOv",   ()=>docClose()],          // a document: back to the tab it was opened from
   ["cpOv",    ()=>cpDone()],            // the preset builder: as a tap outside it
@@ -8489,12 +8906,15 @@ function pcHelpArm(node){
 // The other pop-ups with notes of their own (personality builder, PWM library,
 // Support; user, 2026-10-01: "helper dude missing and all text still visible"):
 // the hand sits at the right end of the box's title line.
-document.querySelectorAll("#cpOv .box, #pwOv .box, #supOv .box, #fxOv .box").forEach(box=>{
+document.querySelectorAll("#cpOv .box, #pwOv .box, #supOv .box, #fxOv .box, #planOv .box, #lfpOv .box").forEach(box=>{
   const head=box.querySelector(".wbhead"), notes=helpNotes(box,".box");
   if(!head||!notes.length) return;
   notes.forEach(n=>n.classList.add("help","hidden"));
   const btn=document.createElement("button"); btn.type="button"; btn.className="ib";
-  helpBind(btn,notes); head.appendChild(btn);
+  helpBind(btn,notes);
+  // Plan sheets: the hand beside Done (as the port sheet), so Done keeps the right-hand end
+  const done=box.closest("#planOv,#lfpOv") && head.querySelector("button");
+  if(done){ btn.style.marginRight="10px"; head.insertBefore(btn,done); } else head.appendChild(btn);
 });
 
 // If an update run dies, the single most useful fact is WHERE it died. Record
