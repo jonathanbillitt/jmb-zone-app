@@ -390,7 +390,6 @@
   body.plan .planonly { display:block; }
   body.plan #hkLive, body.plan #identMsg, body.plan #snRow, body.plan #lfpRow,
   body.plan .ctlrow:has(#btnFactory), body.plan .ctlrow:has(#btnFactory) + .mini { display:none !important; }
-  #plHint { margin-top:10px; color:var(--acc); }
   /* Toast: a short confirmation that needs no tap, sitting just above the nav. */
   #toast { position:fixed; left:50%; bottom:calc(76px + env(safe-area-inset-bottom));
            transform:translateX(-50%); max-width:92vw; z-index:13;
@@ -1030,7 +1029,6 @@
            of a rig on the phone before site, in Universe order; on site each unit loads its entry. -->
       <button id="btnPlan">Plan offline</button>
     </div>
-    <div class="mini hidden" id="plHint"></div>   <!-- the plan in hand, named -->
   </div>
 
   <!-- fetchpriority high: on the first load after an update the caches are
@@ -1945,7 +1943,7 @@ const FAULTS = [[0x01,"OCP"],[0x02,"TEMP"],[0x04,"TEMP B"],[0x08,"SHORT"],
 let dev=null, cmdChar=null, stateChar=null, authed=false, authTimer=null;
 // Bump on every deploy — shown in Setup, the fastest way to spot a stale
 // cached copy on a phone.
-const APP_VER="2026-12-03d.port";
+const APP_VER="2026-12-04a.plan";
 // Over-current ceiling in amps, from the controller's fitted-shunt key (SH):
 // 6.5 A on 10 mΩ boards (sense chain clips at 6.59 A), 6.75 A on 5 mΩ.
 function ocpCapA(){ return (typeof kv!=="undefined" && kv.SH==="5") ? 6.75 : 6.5; }
@@ -8560,13 +8558,9 @@ $("plCsvFile").onchange=async ev=>{ const f=ev.target.files[0]; ev.target.value=
   if(!await planReplaceOk(units.length)) return;
   plan={name:f.name.replace(/\.csv$/i,"").slice(0,32),units}; plIdx=-1; planStore(); planPaint();
   toast(`Imported ${units.length} unit${units.length>1?"s":""}`+(bad?` · ${bad} line${bad>1?"s":""} skipped`:""),3500); };
-// The connect screen names the plan in hand.
-function planHintPaint(){
-  const h=$("plHint"); if(!h) return; const p=plan||planLoad(), n=p?p.units.length:0;   // never re-reads over the plan in hand
-  h.classList.toggle("hidden",!n);
-  if(n) h.textContent=`Plan in hand: ${p.name}, ${n} unit${n>1?"s":""}. Connect, then pick which one each unit is.`;
-  lfpRowPaint();
-}
+// The connect screen's "Plan in hand: ..." line is gone (Jonathan 2026-12-04: "remove plan in hand
+// description from app opening screen"); a stored plan still shows Load from plan once connected.
+function planHintPaint(){ lfpRowPaint(); }
 planHintPaint();
 try{ if(sessionStorage.getItem("jmbPlanReopen")){ sessionStorage.removeItem("jmbPlanReopen"); setTimeout(planOpen,300); } }catch(_){}
 addEventListener("pagehide",()=>planSnap());
