@@ -1037,7 +1037,7 @@
        empty and the worker's precache competes for the line; the badge goes
        first (user, 2026-10-02: logos missing after an update until a restart). -->
   <div id="connectSplash"><img src="jmb-splash.png" alt="JMB Lighting" fetchpriority="high"></div>
-  <div id="connectMarks" aria-label="JMB Zone, 4our and 8ight"></div>
+  <div id="connectMarks" aria-label="JMB Zone, 4 Port and 8 Port"></div>
 
   <!-- The pills' explanation box is #pillInfo, hung from the pill row itself
        (it replaced the separate DMX and fold boxes here, 2026-10-04). -->
@@ -1332,8 +1332,8 @@
           <select id="setVariant" style="width:150px">
             <option value="">auto-detect</option>
             <option value="1">Zone (1 port)</option>   <!-- a list holds no logo: the port count names them -->
-            <option value="4">4 ports</option>
-            <option value="8">8 ports</option>
+            <option value="4">4 Port</option>
+            <option value="8">8 Port</option>
           </select>
           <button id="btnVariant">Set</button>
         </div>
@@ -1633,7 +1633,7 @@
   <div class="mini">Each unit in Universe order. Tap one to set it up; nothing is sent until you connect on site.</div>
   <div id="plList" style="margin-top:8px"></div>
   <div class="ctlrow across" style="margin-top:10px"><button data-add="1" aria-label="Add a Zone">+ <span class="pmk" data-n="1" data-h="17"></span></button><button data-add="4" aria-label="Add a four-port">+ <span class="pmk" data-n="4" data-h="17"></span></button><button data-add="8" aria-label="Add an eight-port">+ <span class="pmk" data-n="8" data-h="17"></span></button></div>
-  <div class="ctlrow across" style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><button id="plOpen">Open rig…</button><button id="plSave">Save rig</button></div>
+  <div class="ctlrow across" style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><button id="plOpen">Open rig…</button><button id="plSave">Save rig</button><button id="plClear">Clear rig</button></div>
   <div class="ctlrow across" style="margin-top:8px"><button id="plCsvIn">Import CSV…</button><button id="plCsvOut">Export CSV</button></div>
   <input type="file" id="plFile" accept=".jmbrig,.json,application/json" class="hidden">
   <input type="file" id="plCsvFile" accept=".csv,text/csv" class="hidden">
@@ -1945,7 +1945,7 @@ const FAULTS = [[0x01,"OCP"],[0x02,"TEMP"],[0x04,"TEMP B"],[0x08,"SHORT"],
 let dev=null, cmdChar=null, stateChar=null, authed=false, authTimer=null;
 // Bump on every deploy — shown in Setup, the fastest way to spot a stale
 // cached copy on a phone.
-const APP_VER="2026-12-03c.plan";
+const APP_VER="2026-12-03d.port";
 // Over-current ceiling in amps, from the controller's fitted-shunt key (SH):
 // 6.5 A on 10 mΩ boards (sense chain clips at 6.59 A), 6.75 A on 5 mΩ.
 function ocpCapA(){ return (typeof kv!=="undefined" && kv.SH==="5") ? 6.75 : 6.5; }
@@ -2070,10 +2070,11 @@ function hello(html,busy){ $("hello").classList.remove("hidden"); $("helloMsg").
   try{ window.scrollTo(0,0); }catch(_){} }
 // The unit on the other end of a connection, as a picture (user, 2026-11-11): the
 // model chosen on the connect screen, else the model in its advertised name
-// ("JMB 4our #07-A1B2"), else the port count it reports.
-const UNIT_MODELS={1:{k:"zone",name:"JMB zOne"},4:{k:"four",name:"JMB 4our"},8:{k:"eight",name:"JMB 8ight"}};
+// ("JMB 4 Port #07-A1B2"; before the 2026-12-03 rename "JMB 4our #07-A1B2"), else the port count it reports.
+// Plain text says "4 Port" / "8 Port" (Jonathan 2026-12-03); the old words are still read from older firmware.
+const UNIT_MODELS={1:{k:"zone",name:"JMB zOne"},4:{k:"four",name:"JMB 4 Port"},8:{k:"eight",name:"JMB 8 Port"}};
 let pickedPorts=0;
-function unitFromName(n){ const m=/\b(Zone|one|4our|8ight)\b/i.exec(n||""); if(!m) return 0; const w=m[1].toLowerCase(); return w==="4our"?4:w==="8ight"?8:1; }
+function unitFromName(n){ const m=/\b(Zone|one|4our|8ight|[48] ?Port)\b/i.exec(n||""); if(!m) return 0; const w=m[1].toLowerCase(); return w==="4our"||w[0]==="4"?4:w==="8ight"||w[0]==="8"?8:1; }
 function unitShot(){ const n=+(typeof kv!=="undefined"&&kv.PORTS)||0, u=UNIT_MODELS[pickedPorts||unitFromName(devName())||(n>=8?8:n>=4?4:n?1:0)];
   const n2={zone:1,four:4,eight:8}[u&&u.k];   // the model's wordmark, not its written name (user, 2026-12-03)
   return u ? `<div class="unitshot"><img src="unit-${u.k}.webp" alt=""><b>${prodMark(n2,24)||u.name}</b><div class="mini">${esc(devName())}</div></div>` : ""; }     // the connect screen always starts at the top
@@ -4478,7 +4479,7 @@ let pmkSeq=0;
 function prodMark(n,h){
   const s=PROD_MARKS[n]; if(!s) return "";
   const id="pmk-eight-"+(++pmkSeq), ht=h?h+"px":"1.5em";
-  return `<span class="pmk" role="img" aria-label="${({1:"Zone",4:"Four",8:"Eight"})[n]}">`+
+  return `<span class="pmk" role="img" aria-label="${({1:"Zone",4:"4 Port",8:"8 Port"})[n]}">`+
     s.replace(/desc-am-eight/g,id).replace(/style="height:44px;[^"]*"/,`style="height:${ht};width:auto;display:inline-block;vertical-align:middle"`)+`</span>`;
 }
 function fillMarks(root){
@@ -5913,7 +5914,7 @@ $("devCmd").addEventListener("keydown",e=>{ if(e.key==="Enter") $("devSend").cli
 $("btnVariant").onclick=async()=>{
   const v=$("setVariant").value;
   if(!v){ tellUser("Pick a model first, then tap Set.",{title:"Model"}); return; }
-  const names={1:"a Zone (1 port)",4:"4 ports",8:"8 ports"};
+  const names={1:"a Zone (1 port)",4:"a 4 Port",8:"an 8 Port"};
   if(!await askConfirm(`This controller will be set to ${names[v]} and restart.`,
                        {title:"Set model?",ok:"Set and restart"})) return;
   setupTouched=Date.now();
@@ -6238,7 +6239,12 @@ $("btnWifiApply").onclick=()=>{ setupTouched=Date.now();
 function btAdvName(name){
   // The 1-port word follows the unit's own advertised spelling ("JMB Zone" on FW-80, "zOne" once the
   // firmware takes the art name, user 2026-11-11), so the preview never disagrees with the unit.
-  const n=+(kv.PORTS||0), zw=(/\b(zone)\b/i.exec(devName()||"")||[])[1]||"zOne", model=n>=8?"8ight":n>=4?"4our":zw;
+  // The 4/8-port word likewise: "4 Port" / "8 Port" from the 2026-12-03 rename (Jonathan), the old "4our" / "8ight"
+  // while the unit still advertises it; a stored name that starts with the old word has it dropped, as the firmware does.
+  const n=+(kv.PORTS||0), zw=(/\b(zone)\b/i.exec(devName()||"")||[])[1]||"zOne";
+  const oldW=n>=8?"8ight":"4our", oldFw=n>=4 && new RegExp("\\b"+oldW+"\\b","i").test(devName()||"");
+  const model=n>=4?(oldFw?oldW:(n>=8?"8 Port":"4 Port")):zw;
+  if(n>=4 && !oldFw){ const t=(name||"").trim(); if(t.toLowerCase().startsWith(oldW.toLowerCase()+" ")) name=t.slice(oldW.length+1); }
   // BTM (the unit's Bluetooth address tail, reported in state from FW-85) also marks the newer
   // rule (user, 2026-11-13: "hide the ble id code from the user"): a NAMED unit advertises
   // "<model> <name>" with no #id-mac code, so the whole name fits (17 characters after zOne /
@@ -8224,7 +8230,7 @@ function demoRdmScan(){
          [2500,"JMBR;PH=INFO;N=3;I=0"]];
   q.forEach(([t,m])=>at(t,()=>onState(m)));
   at(200,()=>onState("JMBR;DEV;I=255;U=4A4D0000BEEF;A=0;FP=0;PE=0;PT=0;SN=0;"+
-    `MD=${hexEnc("JMB 4our 4-port LED")};LB=${hexEnc("Demo Rig")};MF=${hexEnc("JMB Lighting")};SELF=1`));
+    `MD=${hexEnc("JMB 4 Port LED")};LB=${hexEnc("Demo Rig")};MF=${hexEnc("JMB Lighting")};SELF=1`));
   DEMO_DEVS.forEach((d,i)=>at(2900+i*500,()=>{ demoDevRow(d);
     onState(`JMBR;PH=INFO;N=3;I=${i+1}`); }));
   at(4600,()=>onState("JMBR;PH=READY;N=3"));
@@ -8510,6 +8516,13 @@ $("plSave").onclick=()=>{ planSnap(); if(!plan.units.length){ toast("Nothing in 
   planDownload(`jmbrig-${planSlug()}.jmbrig`,JSON.stringify({app:"jmb-zone",kind:"rig",ver:1,saved:new Date().toISOString(),
     name:plan.name,units:plan.units},null,2),"application/octet-stream");
   toast("Rig file saved"); };
+// Clear rig (Jonathan 2026-12-04: "our preproduction needs clear rig option"): an empty plan, kept on this phone as before
+$("plClear").onclick=async()=>{ planSnap(); if(!plan||!plan.units.length){ toast("The plan is already empty"); return; }
+  const n=plan.units.length;
+  if(!await askConfirm(`All ${n} unit${n>1?"s":""} leave the plan. Save the rig first to keep a copy.`,{title:"Clear the rig?",ok:"Clear",danger:true})) return;
+  const inUnit=plIdx>=0 && document.body.classList.contains("plan");
+  plan={name:"My rig",units:[]}; plIdx=-1; plLast=""; planStore(); planPaint(); toast("Rig cleared");
+  if(inUnit){ try{ sessionStorage.setItem("jmbPlanReopen","1"); }catch(_){} demoOn=false; exitDemo(); } };   // out of the cleared unit, back to the list
 async function planReplaceOk(n){ return !plan || !plan.units.length ||
   await askConfirm(`The plan's ${plan.units.length} unit${plan.units.length>1?"s":""} give way to the ${n} in the file.`,{title:"Replace the plan?",ok:"Replace",danger:true}); }
 $("plOpen").onclick=()=>$("plFile").click();
@@ -8534,9 +8547,9 @@ $("plCsvFile").onchange=async ev=>{ const f=ev.target.files[0]; ev.target.value=
     for(const ch of s){ if(qt){ if(ch==='"') qt=false; else c+=ch; } else if(ch==='"') qt=true; else if(ch===","){ o.push(c); c=""; } else c+=ch; }
     o.push(c); return o.map(x=>x.trim()); };
   const lines=(await f.text()).replace(/^﻿/,"").split(/\r?\n/).filter(s=>s.trim());
-  const MODEL={1:1,4:4,8:8,zone:1,one:1,four:4,eight:8,"4our":4,"8ight":8}, byU={}; let bad=0;   // a hand-made sheet may name them
+  const MODEL={1:1,4:4,8:8,zone:1,one:1,four:4,eight:8,"4our":4,"8ight":8,"1 port":1,"4 port":4,"8 port":8}, byU={}; let bad=0;   // a hand-made sheet may name them
   lines.slice(lines.length&&/^unit\s*,/i.test(lines[0])?1:0).forEach(s=>{
-    const [un,mo,nm,sn,id,po,ad,md,lb]=split(s), type=MODEL[String(mo).toLowerCase()];
+    const [un,mo,nm,sn,id,po,ad,md,lb]=split(s), type=MODEL[String(mo).toLowerCase().replace(/\s+/g," ").replace(/ports$/,"port")];
     const pe=PERS_NAMES.findIndex(n=>n.toLowerCase()===String(md).toLowerCase()), k=Math.round(+po)-1, a=Math.round(+ad);
     if(!un||!type||pe<0||!(k>=0&&k<type)||!(a>=1&&a<=512)||(byU[un]&&byU[un].type!==type)){ bad++; return; }
     const u=byU[un]||(byU[un]={type,sn:"",set:planNewSet(type,a,Math.max(0,Math.min(9999,Math.round(+id)||0)),String(nm||"").slice(0,16),pe),loaded:null});
