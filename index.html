@@ -65,6 +65,11 @@
   header .lockup { display:flex; align-items:stretch; gap:0; flex-shrink:0; }
   header #prodMark { display:flex; color:var(--text); }
   h1 { font-size:13px; margin:0 0 0 auto; font-weight:500; line-height:1.3; color:var(--muted,#9aa); text-align:right; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  /* The unit name, and under it the controller ID in blue (user 2026-12-05: the
+     Scene pill took the ID pill's place, "have the ID above it all"). */
+  .hdrTxt { margin-left:auto; display:flex; flex-direction:column; align-items:flex-end; min-width:0; }
+  .hdrTxt h1 { margin:0; max-width:100%; }
+  .hdrId { font-size:12px; font-weight:700; color:var(--acc); line-height:1.3; white-space:nowrap; }
   button { background:var(--card2); color:var(--text); border:1px solid var(--line);
            border-radius:8px; padding:9px 14px; font-size:14px; cursor:pointer;
            transition: transform .06s ease, filter .15s ease; }
@@ -950,7 +955,10 @@
     <svg viewBox="0 0 190 164" preserveAspectRatio="xMinYMid meet" aria-hidden="true" style="height:44px;width:auto;display:block;vertical-align:middle"><defs><linearGradient id="jmbP" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c53cff"/><stop offset="1" stop-color="#6a2cf5"/></linearGradient><linearGradient id="jmbC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fd7ff"/><stop offset="1" stop-color="#1f8fe0"/></linearGradient></defs><rect x="0" y="0" width="190" height="24" fill="#8b34f7"/><rect x="0" y="140" width="190" height="24" fill="#8b34f7"/><text x="95" y="112" text-anchor="middle" dominant-baseline="alphabetic" fill="url(#jmbC)" font-family="system-ui,Segoe UI,Roboto,Arial,sans-serif" font-weight="800" font-size="86" letter-spacing="1">JMB</text></svg>
     <span id="prodMark"></span>
   </span>
-  <h1 id="title">JMB Lighting</h1>
+  <div class="hdrTxt">
+    <h1 id="title">JMB Lighting</h1>
+    <span id="hdrId" class="hdrId hidden"></span>
+  </div>
   <span id="sigWrap" class="sig hidden" title="">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 7.5 17.5 16.5 12 22V2l5.5 5.5L6.5 16.5"/></svg>
     <span class="sigbars" id="sigBars"><i></i><i></i><i></i><i></i></span>
@@ -963,14 +971,16 @@
   <!-- Every pill that can appear is always here, unlit until its state is
        active (user, 2026-10-04: "show all pills … even if they're not lit"),
        so the row never changes shape. In order: what is driving the outputs
-       (DMX · CRMX · Test), which unit (ID), what is holding them back or wrong
+       (DMX · CRMX · Test · Scene), what is holding them back or wrong
        (Cfold · Tfold · Fault). The row is state lights; fps is a number and
-       lives in Diagnostics (user's yes to the suggestion, 2026-10-04). -->
+       lives in Diagnostics (user's yes to the suggestion, 2026-10-04). The
+       controller ID sits under the unit name in the header (2026-12-05). -->
   <span class="chip" id="chipDmx">DMX <b>—</b></span>
   <span class="chip unlit" id="chipCrmx" title="CRMX wireless">CRMX</span>
   <!-- Amber while a test sequence overrides every source; tap = its Stop. -->
   <span class="chip unlit" id="chipTest" title="Test sequence">Test</span>
-  <span class="chip" id="chipCid">ID <b>—</b></span>
+  <!-- Blue while a recalled scene is driving the outputs (user 2026-12-05). -->
+  <span class="chip unlit" id="chipScene" title="Scene">Scene</span>
   <!-- One pill per fold (user, 2026-10-04: "have Cfold and Tfold"): each lit
        only while that fold is scaling the outputs, with its scale. -->
   <span class="chip unlit" id="chipCfold" title="Current fold">Cfold</span>
@@ -1943,7 +1953,7 @@ const FAULTS = [[0x01,"OCP"],[0x02,"TEMP"],[0x04,"TEMP B"],[0x08,"SHORT"],
 let dev=null, cmdChar=null, stateChar=null, authed=false, authTimer=null;
 // Bump on every deploy — shown in Setup, the fastest way to spot a stale
 // cached copy on a phone.
-const APP_VER="2026-12-04a.plan";
+const APP_VER="2026-12-05a.scene";
 // Over-current ceiling in amps, from the controller's fitted-shunt key (SH):
 // 6.5 A on 10 mΩ boards (sense chain clips at 6.59 A), 6.75 A on 5 mΩ.
 function ocpCapA(){ return (typeof kv!=="undefined" && kv.SH==="5") ? 6.75 : 6.5; }
@@ -2226,6 +2236,7 @@ function showApp(){
 }
 function hideApp(){
   $("chips").classList.add("hidden");
+  $("hdrId").classList.add("hidden");     // the next state brings it back
   $("nav").classList.add("hidden");
   delete document.body.dataset.tab;     // no pinned rows (or their spacing) on the connect screen
   try{ pillInfoClose(); }catch(_){}
@@ -2442,7 +2453,7 @@ function send(s){
   }
   const lines=zeroGuard(s);
   for(const l of lines) sendRaw(l);
-  zStamp();
+  zStamp(); scHandNote(s);
   return wq;
 }
 // A look sent as a whole (a scene, Undo, an import, Clear all) goes exactly as
@@ -2455,7 +2466,7 @@ function sendLook(s){
   if(otaBusy) return send(s);              // the same hold and toast
   zNote(s);
   sendRaw(s);
-  zStamp();
+  zStamp(); scHandNote(s);
   return wq;
 }
 // ---- Black is not "no colour" (app review 2026-10-29, C1) ----
@@ -2591,7 +2602,7 @@ function resetUnitState(full){
     lastUp=null;                           // a different unit's uptime is no restart
     ports.length=0; prunePortCards(); $("ports").innerHTML=""; $("portInfo").innerHTML="";
     colSel.clear(); colSelTouched=false; }
-  ctlScenes=[]; ctlScVer=null; scCycle=null; scLastP=""; scOffered=false;  // a port 6 target must not reach a 1-port unit; a new unit starts on All
+  ctlScenes=[]; ctlScVer=null; scCycle=null; scLastP=""; scOffered=false; scHand=null;  // a port 6 target must not reach a 1-port unit; a new unit starts on All
 }
 function sendRaw(s){
   diagCmd(s);
@@ -2947,7 +2958,11 @@ function onState(str){
     el.className="chip "+((t||tx)?"on-warn tap":"unlit");
     el.title=t?`Test running: ${t===1?"Fade":"Step"}. Tap for its Stop button`
             :tx?"DMX test transmitter on. Tap for its Stop button":"No test sequence running"; }
-  setChip("chipCid","ID",  kv.CID??"—");
+  // Scene pill: blue while a recalled scene is driving the outputs (scInControl).
+  { const el=$("chipScene"), a=scInControl();
+    el.textContent="Scene"; el.className="chip "+(a>=0?"on-acc tap":"unlit");
+    el.title=a>=0?`Scene ${a+1} in control. Tap for detail`:"No scene in control"; }
+  { const el=$("hdrId"); el.textContent="ID "+(kv.CID??""); el.classList.toggle("hidden",kv.CID==null); }
   // Fault pill: red while any port reports a fault (the same bits as the port
   // card's badge). A tap goes to the first such port's card.
   { const el=$("chipFault"), bad=ports.map((m,i)=>(m&&m.F)?i+1:0).filter(Boolean);
@@ -3003,7 +3018,7 @@ function setChip(id,label,val,cls){
 // step. Where there is something to do it carries the button: Stop test, or
 // Go to the faulted port (these replaced the pills' own jumps).
 let pillOpen="";
-const PILL_COL={chipDmx:"c-ok",chipCrmx:"c-crmx",chipTest:"c-warn",chipCid:"c-acc",
+const PILL_COL={chipDmx:"c-ok",chipCrmx:"c-crmx",chipTest:"c-warn",chipScene:"c-acc",
                 chipCfold:"c-bad",chipTfold:"c-warn",chipFault:"c-bad"};
 function pillInfoClose(){ pillOpen=""; pillInfoPaint(); }
 function pillInfoPaint(){
@@ -3039,10 +3054,11 @@ function pillInfoPaint(){
            :"Lights while a test sequence (Setup → Test sequences) or the DMX test transmitter is running. Neither is.";
       if(t) act={label:"Stop test", run:()=>send("TESTSEQ=0")};
       break;
-    case "chipCid":
-      title="Controller ID "+(kv.CID??"—");
-      txt="This unit's number: on its screens, in its Bluetooth name and in its RDM label. Change it in Setup → Controller.";
-      break;
+    case "chipScene": { const a=scInControl(), nm=a>=0?scName(a):"";
+      title=a>=0?`Scene ${a+1} in control`:"Scene";
+      txt=a>=0?`${nm?`"${nm}"`:"The scene"} is driving the outputs${scFollowing()||scnTimer?", Follow running":""}. Live DMX, a test or a change by hand takes over from it.`
+              :"Lights while a recalled scene is driving the outputs. None is.";
+      break; }
     case "chipCfold":
       title=fc<100?"Current fold active":"Current fold";
       txt=fc<100?`Every output is scaled to ${fc}% to hold the ${(+(kv.CL||0)/10).toFixed(1)} A limit.`
@@ -3633,6 +3649,30 @@ let scCycle=null, ctlScenes=[], ctlScVer=null, scListT=0, scCheckT=0, scLastP=""
 const scCtl=()=>("SCN" in kv) && !demoOn && bleConnected();
 const scActive=()=>scCtl() ? (+(String(kv.SCP||"0").split(",")[0])||0)-1 : activeSceneIdx;
 const scFollowing=()=>scCtl() && String(kv.SCP||"").split(",")[1]==="1";
+// ---- Scene pill (user 2026-12-05: "an extra pill that says scene … lit to say scene is live";
+// it goes out "on any hand change"). The scene in control (0-based), or -1: the last recalled
+// scene while it is still what is on the outputs. Live DMX and a test outrank a scene, so with
+// either the pill is out (it comes back when they stop: the scene is still the manual look).
+// A hand change ends it. Firmware that reports SCP=<active>,<follow>,<in control> says so itself
+// (the panel and other phones count too); older firmware does not, so the app notes its own
+// hand changes (scHandNote, from send and sendLook) against the scene then active, and the pill
+// relights only on a new recall or a Follow step. The Go pointer (scActive) is untouched.
+let scHand=null, scRecallUntil=0;
+const scKey=()=>(scCtl()?"c":"p")+(kv.CID??"")+":"+scActive();
+const HAND_LINE=/^(?:(?:P\d+|ALL)\.(?:RGB|R|G|B|WH|AM|DIM|FX|FXR|FXG|FXB|FXS|MAN)=|CHLOOK=[19]$)/;
+function scHandNote(s){
+  if(/^(?:SCGO=|SCRUN=1)/.test(s)){ scHand=null; return; }        // a recall or Go from here: the scene is back
+  if(Date.now()<scRecallUntil) return;                             // the phone's own recall fade, not a hand
+  if(HAND_LINE.test(s) && scActive()>=0) scHand=scKey();
+}
+function scInControl(){
+  const a=scActive(); if(a<0) return -1;
+  if(kv.DMX==="1" || +(kv.TSEQ||0) || kv.TXA==="1") return -1;
+  const f=String(kv.SCP||"").split(",");
+  if(scCtl() && f.length>2) return f[2]==="1" ? a : -1;            // the controller's own word
+  return scHand===scKey() ? -1 : a;
+}
+function scName(i){ const all=scCtl()?ctlScenes:loadScenes(); return (all[i]&&all[i].name)||""; }
 function scState(){
   if(!("SCN" in kv)) return;
   const n=+(kv.SCN||0);
@@ -3957,6 +3997,9 @@ let fadeTimer=null, recallGen=0;
 async function recallScene(sc){
   const myGen=++recallGen;             // supersede any in-flight recall
   clearInterval(fadeTimer); fadeTimer=null;
+  // The Scene pill: this scene is in control again, and the recall's own sends
+  // (the GET wait, the fade, its tail) are not a hand change.
+  scHand=null; scRecallUntil=Date.now()+Math.max(0,(sc.fade||0)*1000)+1500;
   // Accuracy: refresh the truth first — a fade computed from stale state
   // visibly jumped when the rig had moved since the last notify. Firing
   // mid-fade is fine: GET reads wherever the strip currently sits, so the new
