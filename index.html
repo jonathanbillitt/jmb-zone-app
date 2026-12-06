@@ -67,8 +67,9 @@
   h1 { font-size:13px; margin:0 0 0 auto; font-weight:500; line-height:1.3; color:var(--muted,#9aa); text-align:right; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   /* The unit name, and under it the controller ID in blue (user 2026-12-05: the
      Scene pill took the ID pill's place, "have the ID above it all"). */
-  .hdrTxt { margin-left:auto; display:flex; flex-direction:column; align-items:flex-end; min-width:0; }
-  .hdrTxt h1 { margin:0; max-width:100%; }
+  /* Centred in the space between the wordmark and the signal / button (user 2026-12-06). */
+  .hdrTxt { flex:1 1 auto; display:flex; flex-direction:column; align-items:center; min-width:0; }
+  .hdrTxt h1 { margin:0; max-width:100%; text-align:center; }
   .hdrId { font-size:12px; font-weight:700; color:var(--acc); line-height:1.3; white-space:nowrap; }
   button { background:var(--card2); color:var(--text); border:1px solid var(--line);
            border-radius:8px; padding:9px 14px; font-size:14px; cursor:pointer;
@@ -1953,7 +1954,7 @@ const FAULTS = [[0x01,"OCP"],[0x02,"TEMP"],[0x04,"TEMP B"],[0x08,"SHORT"],
 let dev=null, cmdChar=null, stateChar=null, authed=false, authTimer=null;
 // Bump on every deploy — shown in Setup, the fastest way to spot a stale
 // cached copy on a phone.
-const APP_VER="2026-12-05a.scene";
+const APP_VER="2026-12-06a.hdr";
 // Over-current ceiling in amps, from the controller's fitted-shunt key (SH):
 // 6.5 A on 10 mΩ boards (sense chain clips at 6.59 A), 6.75 A on 5 mΩ.
 function ocpCapA(){ return (typeof kv!=="undefined" && kv.SH==="5") ? 6.75 : 6.5; }
@@ -3659,7 +3660,13 @@ const scFollowing=()=>scCtl() && String(kv.SCP||"").split(",")[1]==="1";
 // relights only on a new recall or a Follow step. The Go pointer (scActive) is untouched.
 let scHand=null, scRecallUntil=0;
 const scKey=()=>(scCtl()?"c":"p")+(kv.CID??"")+":"+scActive();
-const HAND_LINE=/^(?:(?:P\d+|ALL)\.(?:RGB|R|G|B|WH|AM|DIM|FX|FXR|FXG|FXB|FXS|MAN)=|CHLOOK=[19]$)/;
+const HAND_LINE=/^(?:(?:P\d+|ALL)\.(?:RGB|R|G|B|WH|AM|DIM|FX|FXR|FXG|FXB|FXWH|FXAM|FXS|MAN)=|CHLOOK=[19]$)/;
+// An optimistic SCP edit (Recall, Stop, Cue) keeps the in-control field when the
+// firmware sends one (a7b4cbe on), so the pill does not fall back for a beat.
+function scpSet(active,follow,inCtl){
+  const f=String(kv.SCP||"0").split(",");
+  kv.SCP=[active??f[0], follow, ...(f.length>2?[inCtl??f[2]]:[])].join(",");
+}
 function scHandNote(s){
   if(/^(?:SCGO=|SCRUN=1)/.test(s)){ scHand=null; return; }        // a recall or Go from here: the scene is back
   if(Date.now()<scRecallUntil) return;                             // the phone's own recall fade, not a hand
@@ -3836,7 +3843,7 @@ function renderScenes(){
       const all=loadScenes(); all[i].name=nm; saveScenes(all); renderScenes();
     };
     btnGo.onclick=()=>{ commitFade();
-      if(ctl){ send(`SCGO=${i+1}`); kv.SCP=`${i+1},0`; renderScenes(); scnPaint(); return; }   // the controller fades
+      if(ctl){ send(`SCGO=${i+1}`); scpSet(i+1,0,1); renderScenes(); scnPaint(); return; }   // the controller fades
       activeSceneIdx=i; recallScene(sc); renderScenes(); };
     list.appendChild(row);
   });
@@ -3989,9 +3996,9 @@ function scnGo(){
 }
 $("scnGo").onclick=scnGo;
 // scnStop() is also the app's own clean-up on a drop: only the button tells a controller to stop.
-$("scnStop").onclick=()=>{ if(scFollowing()){ send("SCRUN=0"); kv.SCP=String(kv.SCP||"0").split(",")[0]+",0"; } scnStop(); };
+$("scnStop").onclick=()=>{ if(scFollowing()){ send("SCRUN=0"); scpSet(null,0); } scnStop(); };
 $("scnFollow").onclick=()=>{ scnMode="follow"; scnPaint(); };
-$("scnCue").onclick=()=>{ scnMode="cue"; if(scFollowing()){ send("SCRUN=0"); kv.SCP=String(kv.SCP||"0").split(",")[0]+",0"; } scnStop(); };
+$("scnCue").onclick=()=>{ scnMode="cue"; if(scFollowing()){ send("SCRUN=0"); scpSet(null,0); } scnStop(); };
 scnPaint();
 let fadeTimer=null, recallGen=0;
 async function recallScene(sc){
