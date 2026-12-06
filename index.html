@@ -70,7 +70,9 @@
   /* Centred in the space between the wordmark and the signal / button (user 2026-12-06). */
   .hdrTxt { flex:1 1 auto; display:flex; flex-direction:column; align-items:center; min-width:0; }
   .hdrTxt h1 { margin:0; max-width:100%; text-align:center; }
-  .hdrId { font-size:12px; font-weight:700; color:var(--acc); line-height:1.3; white-space:nowrap; }
+  /* The ID in a pill (user 2026-12-06: "pop the ID in a pill"): the lit-pill look, blue. */
+  .hdrId { margin-top:3px; padding:1px 9px; border:1px solid var(--acc); border-radius:999px;
+           font-size:11px; font-weight:700; color:var(--acc); line-height:1.4; white-space:nowrap; }
   button { background:var(--card2); color:var(--text); border:1px solid var(--line);
            border-radius:8px; padding:9px 14px; font-size:14px; cursor:pointer;
            transition: transform .06s ease, filter .15s ease; }
@@ -1954,7 +1956,7 @@ const FAULTS = [[0x01,"OCP"],[0x02,"TEMP"],[0x04,"TEMP B"],[0x08,"SHORT"],
 let dev=null, cmdChar=null, stateChar=null, authed=false, authTimer=null;
 // Bump on every deploy — shown in Setup, the fastest way to spot a stale
 // cached copy on a phone.
-const APP_VER="2026-12-06a.hdr";
+const APP_VER="2026-12-06b.idpill";
 // Over-current ceiling in amps, from the controller's fitted-shunt key (SH):
 // 6.5 A on 10 mΩ boards (sense chain clips at 6.59 A), 6.75 A on 5 mΩ.
 function ocpCapA(){ return (typeof kv!=="undefined" && kv.SH==="5") ? 6.75 : 6.5; }
