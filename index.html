@@ -690,6 +690,10 @@
   .schead { padding:2px 0 2px 8px; border-bottom:0; color:var(--dim); font-size:11px;
             text-align:center; letter-spacing:.04em; }
   .scene button { padding:8px 0; width:100%; }   /* fills its fixed column so the headings line up */
+  /* Release (user 2026-12-06: "scenes needs a Release button"; "blue"): the scene in control's
+     Recall turns into Release, in the lit look of the Scene pill and the Cue key. */
+  .scene button.rel { background:#123a5e; border:1px solid var(--acc); color:var(--acc);
+                      box-shadow:0 0 10px rgba(77,163,255,.45), inset 0 0 8px rgba(77,163,255,.18); }
   /* Transport Go · Stop · Follow · Cue: a bar fixed just above the nav while
      the Scenes tab shows, so it never moves with the length of the list
      (user, 2026-10-02). The bottom offset is the nav's MEASURED height, set
@@ -1112,6 +1116,8 @@
       <span id="scnWhere">Up to 100 scenes live in this phone's browser.</span></div>
       <div class="mini">Go recalls the next scene in the list; Stop halts a run.
       Cue steps once per Go; Follow runs on by itself, round and round.</div>
+      <div class="mini">The scene in control shows Release: it fades that scene out
+      over its fade time, ends a Follow run, and the next Go starts from the top.</div>
       <div class="mini">Wait is how long a scene holds after its fade before
       Follow moves on; both are in seconds.</div>
       <!-- Wait / Fade once, above their columns (user, 2026-10-02). -->
@@ -1956,7 +1962,7 @@ const FAULTS = [[0x01,"OCP"],[0x02,"TEMP"],[0x04,"TEMP B"],[0x08,"SHORT"],
 let dev=null, cmdChar=null, stateChar=null, authed=false, authTimer=null;
 // Bump on every deploy — shown in Setup, the fastest way to spot a stale
 // cached copy on a phone.
-const APP_VER="2026-12-06c.trip90";
+const APP_VER="2026-12-06f.hold";
 // Over-current ceiling in amps, from the controller's fitted-shunt key (SH):
 // 6.5 A on 10 mΩ boards (sense chain clips at 6.59 A), 6.75 A on 5 mΩ.
 function ocpCapA(){ return (typeof kv!=="undefined" && kv.SH==="5") ? 6.75 : 6.5; }
@@ -2142,6 +2148,11 @@ function selectTab(name){
   pinPlace();
   try{ pillInfoClose(); }catch(_){}    // a pill's box does not follow you to another tab
   { const bar=$("scnBar"); if(bar){ bar.classList.toggle("hidden", name!=="scenes"); scnBarPlace(); } }
+  // Draw the list the tab stands for NOW. It used to keep whatever was drawn last: the phone's
+  // own pre-controller list from the page load, when the controller's list arrived while another
+  // tab was open, so scenes deleted on the controller came back (user 2026-12-06: "the old
+  // scenes i deleted apeear in the app after a reboot").
+  if(name==="scenes" && prev!=="scenes") renderScenes();
   if(name==="control" && typeof fxPreviewKick==="function") fxPreviewKick();
   if(name==="colour" && typeof fitCols==="function") fitCols();
   if(name==="control" && typeof fitControl==="function") fitControl();
@@ -2613,6 +2624,7 @@ function resetUnitState(full){
     ports.length=0; prunePortCards(); $("ports").innerHTML=""; $("portInfo").innerHTML="";
     colSel.clear(); colSelTouched=false; }
   ctlScenes=[]; ctlScVer=null; scCycle=null; scLastP=""; scOffered=false; scHand=null;  // a port 6 target must not reach a 1-port unit; a new unit starts on All
+  echoReleaseAll();                        // no typed value carries over to the next state
 }
 function sendRaw(s){
   diagCmd(s);
@@ -2971,7 +2983,10 @@ function onState(str){
   // Scene pill: blue while a recalled scene is driving the outputs (scInControl).
   { const el=$("chipScene"), a=scInControl();
     el.textContent="Scene"; el.className="chip "+(a>=0?"on-acc tap":"unlit");
-    el.title=a>=0?`Scene ${a+1} in control. Tap for detail`:"No scene in control"; }
+    el.title=a>=0?`Scene ${a+1} in control. Tap for detail`:"No scene in control";
+    // The Release key sits on the scene in control: redraw the list when that moves (a Follow
+    // step, a hand change, live DMX or a test coming and going).
+    if(scRelKey()!==scRelDrawn && activeTabName()==="scenes" && !sceneEditing()) renderScenes(); }
   { const el=$("hdrId"); el.textContent="ID "+(kv.CID??""); el.classList.toggle("hidden",kv.CID==null); }
   // Fault pill: red while any port reports a fault (the same bits as the port
   // card's badge). A tap goes to the first such port's card.
@@ -3009,7 +3024,7 @@ function hexDec(hx){
 }
 function paintLabel(p,v){
   const el=$("lbl"+p), n=$("lblN"+p);
-  if(el && document.activeElement!==el){ el.value=v||""; if(n) n.textContent=(v||"").length+"/16"; }
+  if(el){ echo(el,e=>{ e.value=v||""; }); if(n) n.textContent=el.value.length+"/16"; }
   const h=$("ph"+p);                          // card head: "Port 3 · Stage left"
   if(h) h.innerHTML=`Port ${p}${v?` <span class="pilabel">· ${esc(v)}</span>`:""}`;
 }
@@ -3066,7 +3081,7 @@ function pillInfoPaint(){
       break;
     case "chipScene": { const a=scInControl(), nm=a>=0?scName(a):"";
       title=a>=0?`Scene ${a+1} in control`:"Scene";
-      txt=a>=0?`${nm?`"${nm}"`:"The scene"} is driving the outputs${scFollowing()||scnTimer?", Follow running":""}. Live DMX, a test or a change by hand takes over from it.`
+      txt=a>=0?`${nm?`"${nm}"`:"The scene"} is driving the outputs${scFollowing()||scnTimer?", Follow running":""}. Live DMX, a test or a change by hand takes over from it; Release on the Scenes tab fades it out.`
               :"Lights while a recalled scene is driving the outputs. None is.";
       break; }
     case "chipCfold":
@@ -3097,16 +3112,48 @@ function pillInfoPaint(){
 Object.keys(PILL_COL).forEach(id=>{ $(id).onclick=()=>{ pillOpen = pillOpen===id ? "" : id; pillInfoPaint(); }; });
 $("pillInfo").onclick=pillInfoClose;
 function faultWords(f){ return FAULTS.filter(([b])=>f&b).map(([,t])=>t).join("+")||""; }
+// ---- A value the user typed or picked holds against the state echo ----
+// The controller's state lands about once a second and repaints the fields from it. A field used
+// to count as "being edited" only while it had focus, but a phone closes its keyboard (blur)
+// before the padlock or Apply is tapped, so the echo put the old value back first and that is
+// what got saved (user 2026-12-06: "i cant set the current limit back it re adjusts itself before
+// it can be saved ... make sure no other fields do this"; the ID and DMX loss fields were fixed
+// one by one on 2026-11-11). Now ANY typed or picked field keeps the user's value until the
+// controller reports that same value, or 30 s pass with no touch. Sliders keep their own hot
+// window (hot[] / HOT_MS) and are not held here.
+const EDIT_HOLD_MS=30000;
+const editable=t=>!!t && (t.tagName==="SELECT" || t.tagName==="TEXTAREA" ||
+  (t.tagName==="INPUT" && !/^(range|checkbox|radio|button|submit)$/.test(t.type)));
+["input","change"].forEach(ev=>document.addEventListener(ev,e=>{
+  if(editable(e.target)) e.target.dataset.edt=String(Date.now()); },true));
+const sameVal=(a,b)=>{ a=String(a??"").trim(); b=String(b??"").trim();
+  return a===b || (a!=="" && b!=="" && Number.isFinite(+a) && Number.isFinite(+b) && +a===+b); };
+// Put the controller's value into a field unless the user holds it. write(el) sets el.value.
+function echo(el,write){
+  if(!el) return;
+  if(document.activeElement===el) return;              // under a typing finger
+  const t=+(el.dataset.edt||0);
+  if(t && Date.now()-t<EDIT_HOLD_MS){
+    const mine=el.value; write(el);
+    if(sameVal(mine,el.value)) delete el.dataset.edt;  // the controller has it: the hold ends
+    else el.value=mine;                                // not yet: the user's value stays
+    return;
+  }
+  if(t) delete el.dataset.edt;
+  write(el);
+}
+// A new unit (or a reconnect) starts with no held fields.
+function echoReleaseAll(){ document.querySelectorAll("[data-edt]").forEach(e=>{ delete e.dataset.edt; }); }
 function setIf(p,key,apply){
   const el=$(key.toLowerCase()+p);
   if(!el) return;
   // NEVER stomp a field the user is editing: on mobile, `change` only fires on
   // blur — a state echo landing mid-type used to silently revert the value
   // first, so the change event saw "no change" and nothing was ever sent
-  // ("addresses can't be changed", bench 2026-08-28).
-  if(document.activeElement===el) return;
+  // ("addresses can't be changed", bench 2026-08-28). echo() also holds it
+  // after the blur until the controller reports the new value.
   if(Date.now()-(hot[p+"."+key]||0) < HOT_MS) return;
-  apply(el);
+  echo(el,apply);
 }
 
 // ---------- Control tab ----------
@@ -3172,7 +3219,7 @@ function renderControl(){
     // (id fanM, not am: "am"+p is the amber slider's id on a five-channel port.)
     { const n=ports.length, show=p===1 && n>=2;
       const fr=$("fanRow"+p), fbs=$("fanBtns"+p), fb=$("fan"+p), fc=$("fanC"+p), fm=$("fanM"+p);
-      if(fm && document.activeElement!==fm) fm.value=kv.AM??"0";
+      echo(fm,e=>{ e.value=kv.AM??"0"; });
       fanStepPaint(p);
       if(fr) fr.classList.toggle("hidden",!show);
       if(fbs) fbs.classList.toggle("hidden",!show);
@@ -3807,9 +3854,30 @@ function scnDelPaint(){
   b.disabled=!n;
   b.textContent = n===0 ? "Delete" : (n===1 ? "Delete scene" : `Delete ${n} scenes`);
 }
+let scDrawnCtl=null;            // which list the rows on screen are: the controller's (true) or the phone's
+let scRelDrawn="";              // what the drawn Release key stands for: "<scene in control>|<release supported>"
+const scRelKey=()=>scInControl()+"|"+scRelOK();
+// A controller releases its own scenes (SCREL) only on firmware that says so (SCRL=1 in state);
+// older firmware keeps Recall on every row. The demo and pre-scene firmware release on the phone.
+const scRelOK=()=>!scCtl() || kv.SCRL==="1";
+// Release: the scene in control fades out over its own fade time (every port's dimmer to 0,
+// effects off, colours kept, as a console takes a playback's intensity out), a Follow run ends,
+// and the next Go starts from the first scene. The Scene pill goes out with it.
+function scRelease(i,sc){
+  if(scCtl()){
+    send(`SCREL=${i+1}`);                    // the controller fades, stops Follow, resets Go
+    scpSet(0,0,0); scHand=null;
+    renderScenes(); scnPaint(); return;
+  }
+  scnStop(); activeSceneIdx=-1; scHand=null;   // the phone's own run and pointer
+  recallScene({fade:+sc.fade||0, ports:ports.map(m=>({r:m.R??0,g:m.G??0,b:m.B??0,d:0,x:0,s:m.S??128}))});
+  renderScenes(); scnPaint();
+}
 function renderScenes(){
   const list=$("sceneList"); list.innerHTML="";
   const ctl=scCtl(), all=ctl ? ctlScenes : loadScenes(), act=scActive();
+  const inCtl=scInControl(), relOK=scRelOK();
+  scDrawnCtl=ctl; scRelDrawn=inCtl+"|"+relOK;
   { const w=$("scnWhere"); if(w) w.textContent = ctl
       ? "Up to 100 scenes live on this controller: the panel and every phone see the same list, and the controller runs the fades."
       : "Up to 100 scenes live in this phone's browser."; }
@@ -3854,13 +3922,17 @@ function renderScenes(){
       if(ctl){ sc.name=nm; send(`SCSET=${i+1},${sc.fade},${sc.wait},${hexEnc(nm)}`); renderScenes(); return; }
       const all=loadScenes(); all[i].name=nm; saveScenes(all); renderScenes();
     };
-    btnGo.onclick=()=>{ commitFade();
+    if(i===inCtl && relOK){ btnGo.textContent="Release"; btnGo.className="rel"; btnGo.title="Fade this scene out";
+      btnGo.onclick=()=>scRelease(i,sc); }
+    else btnGo.onclick=()=>{ commitFade();
       if(ctl){ send(`SCGO=${i+1}`); scpSet(i+1,0,1); renderScenes(); scnPaint(); return; }   // the controller fades
       activeSceneIdx=i; recallScene(sc); renderScenes(); };
     list.appendChild(row);
   });
 }
 $("btnScnDel").onclick=async()=>{
+  // Ticks made on the other list's rows must never pick scenes by number from this one.
+  if(scDrawnCtl!==scCtl()){ scnSel.clear(); renderScenes(); return; }
   const ctl=scCtl(), all=ctl ? ctlScenes : loadScenes(), picks=[...scnSel].filter(i=>i<all.length).sort((a,b)=>a-b);
   if(!picks.length) return;
   const one=picks.length===1;
@@ -5111,7 +5183,7 @@ function devHealthPaint(){
       +" · "+(lt==="1"?"latch kept":"no latch")+(fl!=null?" · "+(FLASH_LOCK[+fl]||fl):"")); }); }
   el.textContent=L.join("\n");
   const ok="CARD" in kv, s=$("setCard");
-  if(s){ if(document.activeElement!==s && !s.dataset.edit) s.value=kv.CARD==="1"?"1":"0";
+  if(s){ if(!s.dataset.edit) echo(s,e=>{ e.value=kv.CARD==="1"?"1":"0"; });
     s.disabled=!ok; $("cardRow").classList.toggle("needfw",!ok);
     $("btnCard").disabled=!ok || s.value===(kv.CARD==="1"?"1":"0"); }
 }
@@ -5572,6 +5644,10 @@ function renderRdm(){
   // being typed in wiped it, and Set then sent the old value (D5).
   { const a=document.activeElement;
     if(a && host.contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && a.type!=="checkbox") return; }
+  // A value typed and left (the phone keyboard closed) survives the rebuild until the device
+  // reports it or 30 s pass, the same hold as every other field (echo, 2026-12-06).
+  const rdmHeld=[...host.querySelectorAll("[data-edt][data-f]")].filter(e=>Date.now()-(+e.dataset.edt)<EDIT_HOLD_MS)
+    .map(e=>({uid:(e.closest(".devcard")||{dataset:{}}).dataset.uid, f:e.dataset.f, v:e.value, t:e.dataset.edt}));
   host.innerHTML=rdmOrder.map(u=>{
     const d=rdmDevs[u], open=rdmOpenUid===u;
     const sens=rdmSens[u]||{};
@@ -5614,6 +5690,10 @@ function renderRdm(){
       </div>`:""}
     </div>`;
   }).join("");
+  rdmHeld.forEach(h=>{
+    const c=[...host.querySelectorAll(".devcard")].find(x=>x.dataset.uid===h.uid), e=c&&c.querySelector(`[data-f="${h.f}"]`);
+    if(!e || sameVal(e.value,h.v)) return;     // gone, or the device reports it now: the hold ends
+    e.value=h.v; e.dataset.edt=h.t; });
   host.querySelectorAll("[data-act]").forEach(el=>{
     const card=el.closest(".devcard"), uid=card.dataset.uid;
     if(el.dataset.act==="open"&&el.classList.contains("dh"))
@@ -5649,7 +5729,7 @@ const fieldEdit={};
 const fieldKeep=id=>document.activeElement===$(id) || (fieldEdit[id] && Date.now()-fieldEdit[id]<30000);
 function renderSetup(){
   if(Date.now()-setupTouched<HOT_MS) return;
-  if(document.activeElement!==$("setName")) $("setName").value=hexDec(kv.CN);
+  echo($("setName"),e=>{ e.value=hexDec(kv.CN); });
   btPrevPaint();
   // Guard EVERY field: on mobile `change` fires on blur, so an unguarded
   // state echo rewrites the focused field first and the edit silently
@@ -5670,11 +5750,11 @@ function renderSetup(){
   // Factory reset waits for a firmware that takes it over Bluetooth (FR=1).
   { const b=$("btnFactory"); if(b){ const ok=kv.FR==="1"; b.disabled=!ok; b.title=ok?"":"Needs a firmware update"; } }
   // Network DMX — don't stomp a field the user is editing
-  if(document.activeElement!==$("netEn"))  $("netEn").value=kv.NET??"0";
-  if(document.activeElement!==$("netUni")) $("netUni").value=kv.NUN??"1";
-  if(document.activeElement!==$("setFold")) $("setFold").value=kv.TF??"1";
-  if(document.activeElement!==$("setCfold")) $("setCfold").value=kv.CF??"1";
-  { const ok="RDMEN" in kv, r=$("setRdm"); if(document.activeElement!==r) r.value=kv.RDMEN==="1"?"1":"0";
+  echo($("netEn"),   e=>{ e.value=kv.NET??"0"; });
+  echo($("netUni"),  e=>{ e.value=kv.NUN??"1"; });
+  echo($("setFold"), e=>{ e.value=kv.TF??"1"; });
+  echo($("setCfold"),e=>{ e.value=kv.CF??"1"; });
+  { const ok="RDMEN" in kv, r=$("setRdm"); echo(r,e=>{ e.value=kv.RDMEN==="1"?"1":"0"; });
     r.disabled=!ok; $("rdmRow").classList.toggle("needfw",!ok); }
   // Diagnostics: RDM off greys the scan (a running session is left to finish or stop).
   { const off=kv.RDMEN==="0", b=$("btnRdmScan"); b.disabled=off && !rdmActive;
@@ -5683,10 +5763,10 @@ function renderSetup(){
   $("thruBan").classList.toggle("hidden",kv.CHH!=="1");
   { const ok="DK" in kv, s=$("setDk");
     $("dkRow").classList.toggle("needfw",!ok); s.disabled=!ok;
-    if(ok && document.activeElement!==s){
+    if(ok) echo(s,e=>{
       const v=kv.DK==="1" ? String(+(kv.DKT||120)) : "0";
-      if(![...s.options].some(o=>o.value===v)) s.insertAdjacentHTML("beforeend",`<option value="${v}">after ${v} s</option>`);   // set on the panel
-      s.value=v; }
+      if(![...e.options].some(o=>o.value===v)) e.insertAdjacentHTML("beforeend",`<option value="${v}">after ${v} s</option>`);   // set on the panel
+      e.value=v; });
     $("dkNote").textContent = kv.DKN==="1" ? "dark now: a knob turn or the app wakes it"
       : "screens and indicators go dark when nobody touches the unit; a knob turn or the app wakes them"; }
   // Firmware before the controller limit (2.0.0, a024de9) has a PSU budget
@@ -5699,7 +5779,7 @@ function renderSetup(){
   if(!hasCtlLimit()){
     const f=$("setLim"), pb=+(kv.PB||0);
     f.min="0"; f.max="60"; f.disabled=false;
-    if(document.activeElement!==f) f.value=(pb/10).toString();
+    echo(f,e=>{ e.value=(pb/10).toString(); });
     $("setLimNote").textContent="outputs scale back together to stay within it · 0 = off · Enter applies";
     $("foldStatus").textContent="";
   }else
@@ -5708,7 +5788,9 @@ function renderSetup(){
   { const clm=+(kv.CLM||68), cl=+(kv.CL||clm), lock=kv.CLK==="1";
     const f=$("setLim"); f.min="0.5";
     f.max=(clm/10).toString();
-    if(document.activeElement!==f) f.value=(cl/10).toString();
+    // The typed limit holds until the padlock applies it (echo): closing the phone keyboard used
+    // to let the echo put the old limit back first, and the padlock then locked that one.
+    echo(f,e=>{ e.value=(cl/10).toString(); });
     f.disabled=lock;
     const lb=$("btnLimLock"); lb.classList.toggle("on",lock);   // .on = locked; the shackle swings on the class
     $("setLimNote").textContent = lock
@@ -5720,7 +5802,7 @@ function renderSetup(){
                    : kv.OL==="1" ? "Draw is over the limit — current fold is off, so only the per-port trips protect it"
                    : ""; }
   // Effects: spread
-  if(document.activeElement!==$("fxBpm")) $("fxBpm").value=kv.BPM??"128";
+  echo($("fxBpm"),e=>{ e.value=kv.BPM??"128"; });
   if(document.activeElement!==$("fxSpread")){ $("fxSpread").value=kv.SPR??"0";
     $("fxSpreadV").textContent=(kv.SPR??"0")+"%"; }
   // CRMX: CX 0=not linked 1=linking 2=linked/no data 3=linked+data.
@@ -5848,8 +5930,7 @@ function renderSetup(){
       ? `${n}-port controller — detected automatically`+
         (kv.VARM==="1"?" (pinned)":"")
       : "—";
-    if(document.activeElement!==$("setVariant"))
-      $("setVariant").value = (kv.VARM==="1" && n) ? String(n) : "";
+    echo($("setVariant"),e=>{ e.value = (kv.VARM==="1" && n) ? String(n) : ""; });
   }
 }
 $("setFold").onchange=e=>{ setupTouched=Date.now(); send("TFOLD="+ +e.target.value); };
@@ -7232,9 +7313,9 @@ function coPaint(p,m){
   if(!ok) return;
   const five=+(kv.NCH||3)===5, opts=five?CO_OPTS5:CO_OPTS3, cur=coOf(p);
   if(sel.dataset.five!==String(five)){ sel.innerHTML=opts.map(v=>`<option value="${v}">${coName(v,five)}</option>`).join(""); sel.dataset.five=String(five); }
-  if(document.activeElement===sel) return;
-  if(![...sel.options].some(o=>o.value===cur)) sel.insertAdjacentHTML("beforeend",`<option value="${cur}">${coName(cur,five)}</option>`);   // set on the panel
-  sel.value=cur;
+  echo(sel,e=>{
+    if(![...e.options].some(o=>o.value===cur)) e.insertAdjacentHTML("beforeend",`<option value="${cur}">${coName(cur,five)}</option>`);   // set on the panel
+    e.value=cur; });
 }
 document.addEventListener("change",e=>{
   const id=e.target&&e.target.id||"", mt=/^co(\d)$/.exec(id); if(!mt) return;
@@ -7746,7 +7827,8 @@ function fanStepPaint(p){
     f=$("fanSt"+p);
     f.addEventListener("change",()=>{ const v=f.value.trim(), n=v===""?0:Math.max(1,Math.min(512,Math.round(+v||0)));
       f.value=n?String(n):""; send(`OFSU=${n}`); kv.OFSU=String(n); if(n) kv.OFS=String(n); toast(n?`Offset every ${n} channels`:"Offset step: automatic"); }); }
-  if(document.activeElement!==f){ const u=+(kv.OFSU||0); f.value=u?String(u):""; f.placeholder=String(fanStride()); }
+  echo(f,e=>{ const u=+(kv.OFSU||0); e.value=u?String(u):""; });
+  if(document.activeElement!==f) f.placeholder=String(fanStride());
 }
 // Label on the later ports (user 2026-11-30: "DMX, Mode, Head Number, Name"): Same copies it;
 // Seq and Offset number on — "Truss 1" gives "Truss 2", "Truss 3"; "Wall" gives "Wall 2", "Wall 3".
