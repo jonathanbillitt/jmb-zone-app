@@ -1,11 +1,11 @@
 {
-  "version": "3.4.1",
-  "build": "49e795f-20261204",
-  "size": 1294376,
-  "crc32": "d7c2dd6a",
-  "sha256": "0bb2b89c8f872475e8d6da92a0b43891607e407d6c169ffa8dfbdedfc31c521a",
-  "date": "2026-12-04",
-  "notes": "Version 3.4.1 for 3.x controllers, with port firmware 2.9.4. New sleep and lock screens on every model: the unit starts on a sleep screen, a press shows the lock screen (name and padlock at the top; port count, address and mode; DMX, temperature and current) and one minute idle goes back to sleep. The Zone's sleep screen lines up the ID and head digits. Temperature on the home screen (Setup > Temp units C / F). Steadier current and temperature readings. Address and Mode at the top of Port settings; every menu has Back, and holding the knob goes back. The 4 Port and 8 Port now name themselves 4 Port / 8 Port over Bluetooth and RDM.",
+  "version": "3.4.2",
+  "build": "6a53eff-20261207",
+  "size": 1306664,
+  "crc32": "9efb46fc",
+  "sha256": "823dc6d9fc3f82b6cf54881dd0fa3bfc18c751b483a59ebfe5fa5ce4df5ffa2c",
+  "date": "2026-12-07",
+  "notes": "Version 3.4.2 for 3.x controllers, with port firmware 2.9.5. A warning triangle blinks top left of the home screen while a fault is live, and the screen stays on until it clears. Scenes: the playing scene's row becomes Release, in the app and on the panel. Current fold settles on the limit without a bright moment or pumping. RDM: RDM-only testers find the unit, MagicQ Discover All no longer stops it, and only Identify flashes it. Clear Faults lights only the current look. Panel menus grouped (Presets after Manual). Thermal trip set between 40 and 90 \u00b0C.",
   "file": "firmware.jmbx",
   "encrypted": true,
   "host": "3x",
@@ -13,10 +13,10 @@
   "key_fp": "99e4f519",
   "stm_port": {
     "file": "stm_port.jmbx",
-    "size": 21260,
-    "crc32": "528dbb92",
-    "sha256": "4add631e315a231d02acbc1e74686d3f5b4919ff9caa99469a5926678d07b293",
+    "size": 21332,
+    "crc32": "ed44858e",
+    "sha256": "96e93e6d623b10a8fd8f1963767e81eaba5bfdde7dd8dabbe3761e29c8c70c56",
     "target": "port5",
-    "image_crc32": "f94e3875"
+    "image_crc32": "6d38bcef"
   }
 }
