@@ -336,7 +336,7 @@
                         stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
   /* PIN box sits in the TOP part of the screen, not centred — a centred box
      lands under the phone's number pad and needs a scroll to reach Unlock. */
-  #overlay, #cfOv, #btOv, #wbOv, #pwOv, #supOv, #pcOv, #cpOv, #fxOv { position:fixed; inset:0; background:rgba(5,8,12,.82); display:flex;
+  #overlay, #cfOv, #btOv, #wbOv, #pwOv, #supOv, #pcOv, #cpOv, #fxOv, #fxpOv { position:fixed; inset:0; background:rgba(5,8,12,.82); display:flex;
              align-items:flex-start; justify-content:center; z-index:10;
              padding-top:max(24px,6vh); overflow-y:auto; }
   #cfOv { z-index:12; }
@@ -407,7 +407,7 @@
   #btOv { z-index:11; }
   #btOv .box button { width:100%; margin-top:8px; padding:12px; }
   .sig { cursor:pointer; }
-  #overlay .box, #cfOv .box, #btOv .box, #wbOv .box, #pwOv .box, #supOv .box, #pcOv .box, #cpOv .box, #fxOv .box { background:var(--card); border:1px solid var(--line);
+  #overlay .box, #cfOv .box, #btOv .box, #wbOv .box, #pwOv .box, #supOv .box, #pcOv .box, #cpOv .box, #fxOv .box, #fxpOv .box { background:var(--card); border:1px solid var(--line);
                   border-radius:16px; padding:26px; width:min(340px,90vw);
                   text-align:center; }
   #overlay input { width:100%; margin:14px 0; padding:11px; font-size:18px;
@@ -417,7 +417,26 @@
   /* White balance widget, PWM library editor, support sheet (2026-09-29) */
   #wbOv, #pwOv, #supOv, #cpOv { z-index:11; }
   #pcOv { z-index:10; }                       /* the PWM editor and the personality builder (11) open above a port sheet */
-  #wbOv .box, #pwOv .box, #supOv .box, #pcOv .box, #cpOv .box, #fxOv .box { text-align:left; width:min(400px,94vw); padding:20px; margin-bottom:24px; }
+  #wbOv .box, #pwOv .box, #supOv .box, #pcOv .box, #cpOv .box, #fxOv .box, #fxpOv .box { text-align:left; width:min(400px,94vw); padding:20px; margin-bottom:24px; }
+  /* Effect picker (user 2026-12-07): the card's Effect field is a button showing the effect's icon (the
+     MagicQ pack's drawings, app/fx-icons.svg); it opens a sheet with Off full width on top ("a big hero
+     option") and the effects below in a 4-column grid, so the 24 line up. The current one is lit blue. */
+  .fxBtn { display:inline-flex; align-items:center; gap:7px; width:148px; min-height:34px;
+           padding:4px 8px 4px 5px; border-radius:7px; font-size:14px; text-align:left; }
+  .fxBtn svg, .fxBtn .fxblank { width:24px; height:24px; flex:none; border-radius:4px; }
+  .fxBtn .fxn { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .fxBtn .fxc { flex:none; color:var(--dim); font-size:11px; }
+  .fxBtn:disabled { opacity:.5; }
+  #fxpOff { display:block; width:100%; margin-top:14px; padding:15px; border-radius:12px;
+            font-size:18px; font-weight:600; letter-spacing:.06em; }
+  .fxGrid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-top:12px; }
+  .fxT { display:flex; flex-direction:column; align-items:center; gap:5px; min-width:0;
+         padding:8px 2px 7px; border-radius:10px; }
+  .fxT svg { width:48px; height:48px; border-radius:6px; }
+  .fxT span { max-width:100%; font-size:11px; line-height:1.2; text-align:center;
+              white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #fxpOv button.on { background:#123a5e; border-color:var(--acc); color:var(--acc);
+                     box-shadow:0 0 10px rgba(77,163,255,.45), inset 0 0 8px rgba(77,163,255,.18); }
   /* Personality builder rows: Out n · colour · offset · bits on one line at phone width */
   #cpOv .row label { width:40px; }
   #cpOv .row select { width:98px; }  #cpOv .row select.bits { width:62px; }
@@ -1678,6 +1697,13 @@
   <div class="wbhead"><b id="pcTitle">Port</b><button id="pcHelp" class="ib hidden" type="button"></button><button id="pcClose" style="padding:6px 14px">Done</button></div>
   <div id="pcBody"></div>
 </div></div>
+<!-- Effect picker: Off full width on top, the effects with their icons in a grid (user 2026-12-07). -->
+<div id="fxpOv" class="hidden"><div class="box">
+  <div class="wbhead"><b id="fxpTitle">Effect</b><button id="fxpClose" style="padding:6px 14px">Done</button></div>
+  <div class="mini">Tap one to run it; the sheet stays open to try others. A white-only port leaves out the colour effects.</div>
+  <button type="button" id="fxpOff">Off</button>
+  <div class="fxGrid" id="fxpGrid"></div>
+</div></div>
 <!-- White balance block: a master per colour of ONE port, applied after the
      dimmer curve. It sits inside that port's Output sheet while the sheet is
      open (wbMount) and is parked here otherwise (user, 2026-10-01: one pop-up,
@@ -1955,6 +1981,7 @@ const fxOwnsColour = x => +x>0 && !FX_DIM.has(+x);
 // Effects that read on a white-only (CW/WW) strip — intensity/warm based. On a
 // CCT port the colour-only effects (Rainbow, Aurora, Police, Party…) are hidden.
 const CCT_FX = new Set([0,1,2,8,12,13,15,18,19,20,22,23,24]);
+let fxpPort=0, fxSpriteOK=false;          // the effect picker's port (0 = shut); the icon sprite is in
 const AMODES = ["Same","Seq","Offset"];
 const FAULTS = [[0x01,"OCP"],[0x02,"TEMP"],[0x04,"TEMP B"],[0x08,"SHORT"],
                 [0x10,"GROUND"],[0x20,"LINK"],[0x40,"24V"],[0x80,"LATCHED"]];
@@ -1962,7 +1989,7 @@ const FAULTS = [[0x01,"OCP"],[0x02,"TEMP"],[0x04,"TEMP B"],[0x08,"SHORT"],
 let dev=null, cmdChar=null, stateChar=null, authed=false, authTimer=null;
 // Bump on every deploy — shown in Setup, the fastest way to spot a stale
 // cached copy on a phone.
-const APP_VER="2026-12-06f.hold";
+const APP_VER="2026-12-07a.fxicons";
 // Over-current ceiling in amps, from the controller's fitted-shunt key (SH):
 // 6.5 A on 10 mΩ boards (sense chain clips at 6.59 A), 6.75 A on 5 mΩ.
 function ocpCapA(){ return (typeof kv!=="undefined" && kv.SH==="5") ? 6.75 : 6.5; }
@@ -2409,6 +2436,7 @@ let userDisc=false;
 async function onDisconnected(){
   diagPush("ev","link dropped"+(busy?" (while connecting)":"")+(kv.UP?` · controller up ${kv.UP} s`:""));
   if(typeof pcClose==="function") pcClose();  // a port sheet (and the WB preview in it) must not outlive its controller
+  if(typeof fxpClose==="function") fxpClose();  // nor the effect picker
   otaNoteDrop();                            // capture WHERE an update died
   dismissConfirm();                         // never leave a dead prompt on screen
   if(typeof lfpClose==="function") lfpClose();   // nor a Load from plan for a unit that has gone
@@ -3246,6 +3274,7 @@ function renderControl(){
       if(xs) for(const o of xs.options) optSet(o,"hidden",((cct||dim1) && !CCT_FX.has(+o.value)) || !fxKnown(o.value));
     }
     setIf(p,"X",   el=>el.value=m.X??0);
+    fxBtnPaint(p);                          // the Effect button (and an open picker) show the select
     // Effect running → the colour sliders are LOCKED (dulled and disabled)
     // until the effect is set to Off (user, 2026-09-13: "make them not work
     // unless the effect is cleared"). The effect owns the colour.
@@ -3340,7 +3369,9 @@ function buildCard(p){
     </div>
     <div class="rows">
       <div class="row"><label>Effect</label>
-        <select id="x${p}" style="width:118px">${FX_ORDER.map(i=>`<option value="${i}">${FX_NAMES[i]}</option>`).join("")}</select>
+        <!-- The select stays as the model (echo, hold, writers); the button shows it, the picker sets it. -->
+        <select id="x${p}" class="hidden" aria-hidden="true" tabindex="-1">${FX_ORDER.map(i=>`<option value="${i}">${FX_NAMES[i]}</option>`).join("")}</select>
+        <button type="button" class="fxBtn" id="xb${p}" aria-haspopup="dialog"></button>
       </div>
       <!-- One slider per output the personality uses, labelled and coloured by
            the function it carries (user, 2026-10-01: "the colour sliders need to
@@ -3576,7 +3607,7 @@ function buildCard(p){
       const cct=(isCctPe(pe)||pe===5||pe===6), xs=$("x"+p);
       if(cct && xs && !CCT_FX.has(+xs.value)){
         xs.value=0; touch("X"); if(ports[p-1]) ports[p-1].X=0;
-        send(`P${p}.FX=0`);
+        send(`P${p}.FX=0`); fxBtnPaint(p);
       }
     }
     // Optimistic: flip the Control-tab sliders to CCT/RGB immediately instead
@@ -3593,7 +3624,9 @@ function buildCard(p){
         send(`P${p}.FX${fl}=100`);
       }
     }
+    fxBtnPaint(p);
   });
+  d.querySelector("#xb"+p).addEventListener("click",()=>fxpOpen(p));
   // One listener for every channel slider the card will ever show (the rows
   // are rebuilt when the personality changes); the slider's data-key names
   // the output it drives: R G B WH AM.
@@ -6468,6 +6501,7 @@ $("btnPrep").onclick=async()=>{
       if(el){ el.value=100; $("v"+c+p).textContent=100; }
     }
     const xs=$("x"+p); if(xs) xs.value=0;    // effect select → Off
+    fxBtnPaint(p);
     const sw=$("sw"+p);
     if(sw){ sw.style.background="rgb(255,255,255)";
             sw.style.boxShadow="0 0 14px rgba(255,255,255,.55)"; }
@@ -7751,6 +7785,63 @@ function pcClose(){
 }
 $("pcClose").onclick=pcClose;
 $("pcOv").addEventListener("click",e=>{ if(e.target===$("pcOv")) pcClose(); });
+
+// ----- Effect picker (user 2026-12-07: "add the same fx bitmaps we gave to chamsys ... to the app fx
+// list"; "remove the off symbol and have that as a big hero option at the top so the 24 line up nicely").
+// The hidden <select id="x<p>"> stays the model: the state echo, the edit hold and every writer use it as
+// before; the card's button and this sheet only show it and set it (a change event, as a pick in the old
+// list). The grid is the select's offered options in its order, so a white-only port or an older
+// firmware (fxKnown) shows only what it can run. Icons: app/fx-icons.svg, symbols fxi<effect ID>.
+const fxIcon=v=>`<svg viewBox="0 0 32 32" aria-hidden="true"><use href="#fxi${+v}"/></svg>`;
+function fxBtnPaint(p){
+  const sel=$("x"+p), b=$("xb"+p); if(!sel || !b) return;
+  const v=+sel.value||0, key=v+"|"+sel.disabled+"|"+fxSpriteOK;
+  if(b.dataset.k!==key){
+    b.dataset.k=key;
+    // Off carries no symbol (user): an empty slot the icon's size keeps the name where it sits
+    b.innerHTML=(v>0 && fxSpriteOK ? fxIcon(v) : '<span class="fxblank"></span>')
+               +`<span class="fxn">${FX_NAMES[v]||"Off"}</span><span class="fxc">&#9662;</span>`;
+    b.disabled=sel.disabled;
+  }
+  if(fxpPort===p) fxpPaint();
+}
+function fxpPaint(){
+  const sel=$("x"+fxpPort);
+  if(!sel || !sel.isConnected || sel.disabled){ fxpClose(); return; }
+  const list=[...sel.options].filter(o=>+o.value>0 && !o.hidden && !o.disabled).map(o=>+o.value);
+  const g=$("fxpGrid"), key=list.join(",")+"|"+fxSpriteOK;
+  if(g.dataset.k!==key){
+    g.dataset.k=key;
+    g.innerHTML=list.map(v=>`<button type="button" class="fxT" data-v="${v}" aria-label="${FX_NAMES[v]}">${fxSpriteOK?fxIcon(v):""}<span>${FX_NAMES[v]}</span></button>`).join("");
+  }
+  const cur=+sel.value||0;
+  $("fxpOff").classList.toggle("on",cur===0);
+  g.querySelectorAll(".fxT").forEach(t=>t.classList.toggle("on",+t.dataset.v===cur));
+}
+function fxpOpen(p){
+  const sel=$("x"+p); if(!sel || sel.disabled) return;
+  fxpPort=p; $("fxpTitle").textContent=`Port ${p} · Effect`;
+  $("fxpOv").classList.remove("hidden"); fxpPaint();
+}
+function fxpClose(){ fxpPort=0; $("fxpOv").classList.add("hidden"); }
+function fxpPick(v){
+  const p=fxpPort, sel=$("x"+p); if(!sel || sel.disabled) return;
+  if(+sel.value===v) return;              // as the list: the effect already running is no change
+  sel.value=String(v);
+  sel.dispatchEvent(new Event("change",{bubbles:true}));   // the card's handler sends it; the hold keeps it
+  fxBtnPaint(p);
+}
+$("fxpOff").onclick=()=>fxpPick(0);
+$("fxpGrid").addEventListener("click",e=>{ const t=e.target.closest(".fxT"); if(t) fxpPick(+t.dataset.v); });
+$("fxpClose").onclick=fxpClose;
+$("fxpOv").addEventListener("click",e=>{ if(e.target===$("fxpOv")) fxpClose(); });
+// The sprite sits inline so <use href="#fxi<N>"> reaches it (sw.js precaches it for offline use).
+fetch("fx-icons.svg").then(r=>r.ok ? r.text() : Promise.reject(r.status)).then(t=>{
+  if(!$("fxSprite")) document.body.insertAdjacentHTML("beforeend",t);
+  fxSpriteOK=!!$("fxSprite");
+  document.querySelectorAll(".fxBtn").forEach(b=>fxBtnPaint(+b.id.slice(2)));
+  if(fxpPort) fxpPaint();
+}).catch(()=>{});                         // no icons: the names alone, as before
 const CRV_NAMES=["Linear","Soft 1.6","Theatre 2.2"];
 const PWM_STOCK=["Smooth 8 kHz","Silent 20 kHz","Camera 15.6 kHz"];   // the card's names: no mains bracket, the card's column is 98 px (the picker carries the brackets, FW-95)
 function pwName(m){
@@ -8849,6 +8940,7 @@ const BACK_POPS=[                       // topmost first: the pop-up, and how it
   ["cpOv",    ()=>cpDone()],            // the preset builder: as a tap outside it
   ["pwOv",    ()=>$("pwClose").click()],
   ["fxOv",    ()=>$("fxClose").click()],
+  ["fxpOv",   ()=>fxpClose()],          // the effect picker: as Done
   ["supOv",   ()=>$("supClose").click()],
   ["pcOv",    ()=>pcClose()],
   ["btOv",    ()=>closeBtSheet()],
@@ -9057,14 +9149,14 @@ function pcHelpArm(node){
 // The other pop-ups with notes of their own (personality builder, PWM library,
 // Support; user, 2026-10-01: "helper dude missing and all text still visible"):
 // the hand sits at the right end of the box's title line.
-document.querySelectorAll("#cpOv .box, #pwOv .box, #supOv .box, #fxOv .box, #planOv .box, #lfpOv .box").forEach(box=>{
+document.querySelectorAll("#cpOv .box, #pwOv .box, #supOv .box, #fxOv .box, #fxpOv .box, #planOv .box, #lfpOv .box").forEach(box=>{
   const head=box.querySelector(".wbhead"), notes=helpNotes(box,".box");
   if(!head||!notes.length) return;
   notes.forEach(n=>n.classList.add("help","hidden"));
   const btn=document.createElement("button"); btn.type="button"; btn.className="ib";
   helpBind(btn,notes);
   // Plan sheets: the hand beside Done (as the port sheet), so Done keeps the right-hand end
-  const done=box.closest("#planOv,#lfpOv") && head.querySelector("button");
+  const done=box.closest("#planOv,#lfpOv,#fxpOv") && head.querySelector("button");
   if(done){ btn.style.marginRight="10px"; head.insertBefore(btn,done); } else head.appendChild(btn);
 });
 
