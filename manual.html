@@ -76,7 +76,9 @@ blockquote { margin: 10px 0; padding: 6px 14px; border-left: 3px solid #b7ade6; 
 <p>One rotary encoder: <strong>turn</strong> = scroll / adjust, <strong>click</strong> = select, <strong>hold (1.2 s)</strong> = back one level, <strong>keep holding
 (3 s)</strong> = straight home + lock from any depth. The home screen shows the JMB mark; hold to unlock into the menu. The
 panel relocks after inactivity (running tests and effects keep going). When no source is decoding, the lock screen
-reads <strong>No Data</strong>, whatever the CRMX link state, so a linked-but-silent radio can never masquerade as a live source.</p>
+reads <strong>No Data</strong>, whatever the CRMX link state, so a linked-but-silent radio can never masquerade as a live source.
+A triangle blinks top left of the home screen while a fault is live; the screen stays on until it clears;
+<strong>Menu → Health → Clear Faults</strong>.</p>
 <h3>Main menu</h3>
 <table>
 <thead>
@@ -956,7 +958,7 @@ immediately.</dd>
 <p><em>App: port card → Protection → Trip · Panel: Port Settings → Trip</em></p>
 <dl>
 <dt>What it does</dt>
-<dd>The temperature the output shuts down at. On the panel it steps 40 → 110 °C in 5 °C steps, reaching the port
+<dd>The temperature the output shuts down at. On the panel it steps 40 → 90 °C in 5 °C steps, reaching the port
 hardware immediately.</dd>
 <dt>What it's for</dt>
 <dd>The real-fault backstop: thermal fold eases the output down over the last 10 °C before it.</dd>
