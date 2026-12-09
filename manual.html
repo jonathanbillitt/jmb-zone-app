@@ -77,8 +77,9 @@ blockquote { margin: 10px 0; padding: 6px 14px; border-left: 3px solid #b7ade6; 
 (3 s)</strong> = straight home + lock from any depth. The home screen shows the JMB mark; hold to unlock into the menu. The
 panel relocks after inactivity (running tests and effects keep going). When no source is decoding, the lock screen
 reads <strong>No Data</strong>, whatever the CRMX link state, so a linked-but-silent radio can never masquerade as a live source.
-A triangle blinks top left of the home screen while a fault is live; the screen stays on until it clears;
-<strong>Menu → Health → Clear Faults</strong>.</p>
+A triangle blinks top left of the home screen while a fault is live, and top right of every menu in place of
+<em>hold=back</em>; the screen stays on until it clears; <strong>Menu → Health → Clear All Faults</strong>. From the sleep screen, one
+continuous hold runs through the lock screen to unlocked.</p>
 <h3>Main menu</h3>
 <table>
 <thead>
@@ -102,7 +103,7 @@ A triangle blinks top left of the home screen while a fault is live; the screen 
 </tr>
 <tr>
 <td>Health</td>
-<td>worst fault inline; Clear Faults + the live universe viewer</td>
+<td><strong>Faults</strong> (live faults first, then the last 8 since power-on, newest first, with how long ago; cleared at power-off) · <strong>Clear All Faults</strong> (re-arms every latched port, the power fault and the wiring latches, and empties the Faults list, which then reads <em>None since cleared</em>) · the live universe viewer</td>
 </tr>
 <tr>
 <td>Setup</td>
@@ -114,7 +115,9 @@ A triangle blinks top left of the home screen while a fault is live; the screen 
 <p>The rows use the app's words, so one word means one thing on both: <strong>Address · Head · Mode · Manual · Effect · Speed ·
 Curve · PWM · WB · Limit · Trip · Clear Fault · Presets · Exit.</strong> Their cards, panel steps included, are in the app's
 <a href="#patch">Patch</a> (Address, Head, Mode), <a href="#output">Output</a> (Curve, PWM, WB) and <a href="#protection">Protection</a> (Limit, Trip,
-Clear Fault) sheets. The panel's own rows:</p>
+Clear Fault) sheets. To change <strong>Mode, Curve, PWM, Limit</strong> or <strong>Trip</strong>, press to pick the row, turn to set the value on
+screen (it stops at the ends), press again to save it; hold leaves the old value. <strong>Manual</strong> is a single press. The
+panel's own rows:</p>
 <div class="set"><h4 id="manual">Manual</h4>
 <p><em>Panel: Port Settings → Manual</em></p>
 <dl>
@@ -1271,7 +1274,7 @@ controller present. Nothing a demo user touches goes anywhere.</dd>
 </tr>
 <tr>
 <td>Bolted short</td>
-<td>µs trip</td>
+<td>µs trip, every output of the port off; a short that stays retries three times, then latches <em>SHORT</em> (the controller keeps running)</td>
 </tr>
 <tr>
 <td>Over-temperature</td>
@@ -1316,7 +1319,7 @@ still there. Loads under 0.5 A never trip it.</dd>
 <dd>If the outputs collapse twice soon after lighting, the sign of an inrush board whose bypass is not closing, the
 controller holds every output dark.</dd>
 <dt>Good to know</dt>
-<dd>Check the mains side and the inrush board, then tap <strong>Clear fault</strong> in the banner (or Clear Faults on the panel);
+<dd>Check the mains side and the inrush board, then tap <strong>Clear fault</strong> in the banner (or Clear All Faults on the panel);
 the outputs come back on.</dd>
 </dl></div>
 <div class="set"><h4 id="wiring-fault">Wiring fault</h4>
@@ -1331,7 +1334,7 @@ the blue load is on the red terminal).</dd>
 loop, so over-current and ground-leak detection are both satisfied while one output quietly carries two channels'
 worth.</dd>
 <dt>Good to know</dt>
-<dd><strong>Clear Faults</strong> on the panel, or <em>Clear wiring fault &amp; re-enable</em> in the app, restores the port; if the wiring is
+<dd><strong>Clear All Faults</strong> on the panel, or <em>Clear wiring fault &amp; re-enable</em> in the app, restores the port; if the wiring is
 still crossed it latches again the next time you run the test. An output with simply <em>nothing</em> connected is
 reported but never inhibits a port — a tuneable-white fixture legitimately has an unused output.</dd>
 <dt>See also</dt>
@@ -1341,8 +1344,8 @@ reported but never inhibits a port — a tuneable-white fixture legitimately has
 <p><em>Panel: Setup → Thermal Fold · App: Setup → Controller</em></p>
 <dl>
 <dt>What it does</dt>
-<dd>Before a port hits its over-temp trip, it eases the output down over the last 10 °C (to a 30 % floor). On by
-default.</dd>
+<dd>Before a port reaches its Trip temperature, it dims the output smoothly over the last 10 °C, down to about 30 %
+of the level, and brings it back up as the port cools. At the Trip it latches <em>TEMP</em> (dark). On by default.</dd>
 <dt>What it's for</dt>
 <dd>A hot fixture <em>rides through</em> instead of hard-latching mid-show. The latch stays as the real-fault backstop.</dd>
 <dt>See also</dt>
@@ -1376,8 +1379,10 @@ balance unchanged, brightness down — until the draw sits under the limit, then
 <dt>See also</dt>
 <dd><a href="#current-limit">Current Limit · Limit Lock</a> · <a href="#thermal-fold">Thermal Fold</a></dd>
 </dl></div>
-<p>While either fold is scaling the outputs the panel footer reads <strong>FOLD C</strong> / <strong>FOLD T</strong> (the port screens show
-<code>CFOLD 82%</code> / <code>TFOLD 70%</code>), the app lights the matching <a href="#control">pill</a> under the header with its scale — <em>Cfold</em> in
+<p>While either fold is scaling the outputs, the box that is folding on the home and lock screens keeps its value, its
+bar gets shorter and a small <strong>F</strong> sits at its right edge: the CURRENT box for current fold, the TEMPERATURE box for
+thermal fold. With Current Fold off, <strong>OVER</strong> shows in place of the amps. The port screens show <code>CFOLD 82%</code> /
+<code>TFOLD 70%</code>, the app lights the matching <a href="#control">pill</a> under the header with its scale — <em>Cfold</em> in
 <strong>red</strong> for current fold, <em>Tfold</em> in <strong>orange</strong> for thermal — and prints the live percentage under the limit field.</p>
 <p><strong>Ratings and hot environments.</strong> Every port is rated for its full 6.75 A with all ports loaded at once, at 25 °C
 ambient, with the air filter clean and the vents clear. In a hot rack, a sealed flight case or a sunlit truss, the

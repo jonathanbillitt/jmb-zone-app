@@ -1,11 +1,11 @@
 {
   "version": "3.4.2",
-  "build": "6a53eff-20261207",
-  "size": 1306664,
-  "crc32": "9efb46fc",
-  "sha256": "823dc6d9fc3f82b6cf54881dd0fa3bfc18c751b483a59ebfe5fa5ce4df5ffa2c",
-  "date": "2026-12-07",
-  "notes": "Version 3.4.2 for 3.x controllers, with port firmware 2.9.5. A warning triangle blinks top left of the home screen while a fault is live, and the screen stays on until it clears. Scenes: the playing scene's row becomes Release, in the app and on the panel. Current fold settles on the limit without a bright moment or pumping. RDM: RDM-only testers find the unit, MagicQ Discover All no longer stops it, and only Identify flashes it. Clear Faults lights only the current look. Panel menus grouped (Presets after Manual). Thermal trip set between 40 and 90 \u00b0C.",
+  "build": "f53a20b-20261209",
+  "size": 1310760,
+  "crc32": "104cbb3b",
+  "sha256": "43fd84e6de613fcc6b707b71bdb1570d8e6406f361c36e14ade7050741cddb5f",
+  "date": "2026-12-09",
+  "notes": "Version 3.4.2 for 3.x controllers, with port firmware 2.9.6. A held short now retries three times and latches SHORT without restarting the controller. Health -> Faults lists what tripped, on which port and how long ago; Clear All Faults re-arms every port and empties the list. Port settings values: press to select, turn, press to set. While a fold is acting, the home screen shows a small F in the temperature or current box. The fault triangle blinks in every menu while a fault is live. One hold from sleep goes straight to unlocked. Fixes a rare panel restart when leaving Port settings.",
   "file": "firmware.jmbx",
   "encrypted": true,
   "host": "3x",
@@ -13,10 +13,10 @@
   "key_fp": "99e4f519",
   "stm_port": {
     "file": "stm_port.jmbx",
-    "size": 21332,
-    "crc32": "ed44858e",
-    "sha256": "96e93e6d623b10a8fd8f1963767e81eaba5bfdde7dd8dabbe3761e29c8c70c56",
+    "size": 21484,
+    "crc32": "5d537b4e",
+    "sha256": "99915f9a749781eb93dc0ae62fb00253f86e8d06a10ee1546f2837c5cdc17b0f",
     "target": "port5",
-    "image_crc32": "6d38bcef"
+    "image_crc32": "11a02e81"
   }
 }
