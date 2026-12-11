@@ -76,6 +76,8 @@
   button { background:var(--card2); color:var(--text); border:1px solid var(--line);
            border-radius:8px; padding:9px 14px; font-size:14px; cursor:pointer;
            transition: transform .06s ease, filter .15s ease; }
+  /* Controls take the app's font (UX review 2026-12-11): the browser default put Arial beside Segoe on a PC. */
+  button, select, input, textarea { font-family:inherit; }
   /* Press feedback: every button visibly depresses (scale) + lights up
      (brightness) while held, springing back on release — instant confirmation
      the tap registered, without layout shift (transform only). */
@@ -88,7 +90,7 @@
   button.primary { background:var(--acc); border-color:var(--acc); color:#04121f;
                    font-weight:600; }
   button.danger { border-color:#5c2e31; color:var(--bad); }
-  button:disabled { opacity:.45; cursor:default; }
+  button:disabled { cursor:default; }   /* the look itself: the one disabled style at the end of this sheet */
   /* Sized so all seven pills (DMX, CRMX, Test, ID, Cfold, Tfold, Fault) sit on
      one line at 360 px, one fold lit included; wrapping stays as the fallback
      for both folds lit at once on the narrowest phones. */
@@ -115,7 +117,9 @@
   .pinfo.c-acc  { background:#12263d; border-color:var(--acc);  color:var(--acc); }
   .chip.on-bad { border-color:var(--bad); color:var(--bad); font-weight:600; }
   /* A pill whose state is not active: there, but dark. Lit states take a colour. */
-  .chip.unlit { opacity:.42; }
+  /* Unlit = full opacity in a quiet grey (UX review 2026-12-11: at 42 % the words were 2.1:1, unreadable in
+     daylight); still plainly off beside a lit pill's colour. */
+  .chip.unlit { color:#7f8b98; }
   .chip.on-ok { border-color:var(--ok); color:var(--ok); font-weight:600; }
   .chip.on-acc { border-color:var(--acc); color:var(--acc); font-weight:600; }
   .chip.on-warn { border-color:var(--warn); color:var(--warn); font-weight:600; }
@@ -130,6 +134,12 @@
      DMX (information), orange = thermal fold (heat), red = current fold (the
      limit is cutting the output). The info boxes use the same three. */
   .chip.ok.tap { border-color:var(--ok); } .chip.bad.tap { border-color:var(--bad); }
+  /* What is cutting or stopping the output fills solid when lit (UX review 2026-12-11: a red outline
+     vanished in sun): Fault and Cfold red, Tfold amber. */
+  #chips .chip.on-bad, #chips .chip.bad.tap { background:#da3633; border-color:#da3633; color:#fff; }
+  #chips .chip.bad.tap b { color:#fff; }
+  #chips .chip.warn.tap:not(.on-warn) { background:#d29922; border-color:#d29922; color:#1a1206; font-weight:600; }
+  #chips .chip.warn.tap:not(.on-warn) b { color:#1a1206; }
   .dmxwarn.good { background:#12301c; border-color:var(--ok); color:var(--ok); }
   .dmxwarn.good strong { color:var(--ok); }
   .dmxwarn.bad { background:#3a1518; border-color:var(--bad); color:var(--bad); }
@@ -742,7 +752,7 @@
   #scnGo.glow { box-shadow:0 4px 0 var(--edge), 0 0 20px rgba(63,217,119,.75), inset 0 1px 0 rgba(255,255,255,.45);
                 filter:brightness(1.12); }
   #scnStop { --edge:#6e1612; background:linear-gradient(180deg,#ff6b63 0%,#d9342c 55%,#b8261f 100%); color:#2b0604; }
-  #scnStop:disabled { opacity:.5; filter:saturate(.35); }
+  #scnStop:disabled, #scnGo:disabled { opacity:.5; filter:saturate(.35); }   /* Go: no scenes to recall yet */
   .scntrans button.sel { background:#123a5e; border-color:var(--acc); color:var(--acc); }
   .scntrans button.glow { border-color:var(--acc); color:var(--acc);
                           box-shadow:0 0 10px rgba(77,163,255,.45), inset 0 0 8px rgba(77,163,255,.18); }
@@ -972,6 +982,19 @@
   @media (prefers-reduced-motion: reduce){
     .tab, .card.faulted, .card.shake, .card.sweep::after, .pbar.indet i{ animation:none !important; }
     #navPill, .tbar i, .pbar i{ transition:none !important; } }
+  /* One disabled look across the app (UX review 2026-12-11): a dashed outline on no fill, the words muted
+     but readable (5:1). "Not available now" no longer looks like a plain button that is simply off.
+     Last in the sheet so it outranks the lit and coloured looks; Go and Stop keep their console-key look. */
+  button:not(.conkey):disabled, #btnPrep:disabled {
+    background:transparent; border:1px dashed #4b586a; color:#7f8b98; box-shadow:none; filter:none; }
+  button:disabled:active { transform:none; filter:none; }
+  /* Telemetry: one value column on every card (it moved 123-133 px with the label widths), and each
+     reading followed by its limit. */
+  #portInfo table { table-layout:fixed; }
+  #portInfo th { width:78px; }
+  .tlim { color:var(--dim); }
+  /* Scenes, before the first one is saved. */
+  .scnempty { text-align:center; color:var(--dim); font-size:14px; padding:20px 8px 8px; }
 </style>
 </head>
 <body>
@@ -1083,6 +1106,14 @@
       every source</em> — live DMX included — until it is switched off.</span>
       <button id="btnTestStop">Stop test</button>
     </div>
+    <!-- A Universe look in force (UX review 2026-12-11, the gaffer): Blackout or Full from Setup holds
+         this unit and every Remote unit down the line until DMX In, so it stays in sight with its way out.
+         The controller has no flag for it: the app shows what it sent (univLookPaint). -->
+    <div id="univWarn" class="testwarn hidden">
+      <span style="flex:1"><strong id="univWarnT">Universe blackout</strong>
+      This unit and every Remote unit down the line hold it until DMX In.</span>
+      <button id="btnUnivRel">DMX In</button>
+    </div>
     <!-- Dashboard (user, 2026-10-02): the rig-wide actions as bare buttons
          under the status chips, no card, each lit while its state is active:
          Clear all while there is something to clear, Reset WB while a trim is
@@ -1141,6 +1172,8 @@
       Follow moves on; both are in seconds.</div>
       <!-- Wait / Fade once, above their columns (user, 2026-10-02). -->
       <div class="scene schead hidden" id="scnHead"><span></span><span></span><span>Wait (s)</span><span>Fade (s)</span><span></span></div>
+      <!-- Before the first scene (UX review 2026-12-11): say so, rather than an empty card under a Delete. -->
+      <div id="scnEmpty" class="scnempty hidden">No scenes yet. Set the rig, then Save scene or Capture live.</div>
       <div id="sceneList"></div>
       <!-- The transport (Go / Stop / Follow / Cue) is #scnBar, fixed above the
            nav while this tab shows. -->
@@ -1991,7 +2024,7 @@ const FAULTS = [[0x01,"OCP"],[0x02,"TEMP"],[0x04,"TEMP B"],[0x08,"SHORT"],
 let dev=null, cmdChar=null, stateChar=null, authed=false, authTimer=null;
 // Bump on every deploy — shown in Setup, the fastest way to spot a stale
 // cached copy on a phone.
-const APP_VER="2026-12-11a.telcurve";
+const APP_VER="2026-12-11b.uxfix1";
 // Over-current ceiling in amps, from the controller's fitted-shunt key (SH):
 // 6.5 A on 10 mΩ boards (sense chain clips at 6.59 A), 6.75 A on 5 mΩ.
 function ocpCapA(){ return (typeof kv!=="undefined" && kv.SH==="5") ? 6.75 : 6.5; }
@@ -2652,7 +2685,8 @@ function resetUnitState(full){
   if(full){ for(const k in zHeld) delete zHeld[k];
     lastUp=null;                           // a different unit's uptime is no restart
     ports.length=0; prunePortCards(); $("ports").innerHTML=""; $("portInfo").innerHTML="";
-    colSel.clear(); colSelTouched=false; }
+    colSel.clear(); colSelTouched=false;
+    univLook=0; }                          // a Universe look banner belongs to the unit it was sent from
   ctlScenes=[]; ctlScVer=null; scCycle=null; scLastP=""; scOffered=false; scHand=null;  // a port 6 target must not reach a 1-port unit; a new unit starts on All
   echoReleaseAll();                        // no typed value carries over to the next state
 }
@@ -3034,8 +3068,10 @@ function onState(str){
       else { el.textContent=label; el.className="chip unlit"; el.title=`${name} fold: not in force`; } };
     fold("chipCfold","Cfold",fc,"bad","Current");
     fold("chipTfold","Tfold",ft,"warn","Thermal"); }
+  // The name alone (UX review 2026-12-11): " · 4-port" cut the name off, repeated the wordmark beside it
+  // and typed the product in plain words.
   if(n){ const cn=hexDec(kv.CN);
-    $("title").textContent=(cn||devName()||"JMB Lighting")+" · "+n+"-port"; }
+    $("title").textContent=cn||devName()||"JMB Lighting"; }
   if(n && n!==colPortsN){ renderColourTargets(n); colPortsN=n; }
   else colTgtPaint();                      // a new unit on the same port count starts on All again
   renderControl(); renderPortInfo(); renderDiag(); renderSetup();
@@ -3200,9 +3236,10 @@ function renderControl(){
     tw.classList.toggle("hidden", !testOn);
     if(testOn) $("testWarnName").textContent = (+kv.TSEQ===1) ? "Fade" : "Step";
   }
+  univLookPaint();                         // a Universe Blackout / Full still in force
   // (The DMX and fold detail boxes are the pills' own box now: pillInfoPaint.)
   const lk=(dmxLive||testOn) && !demoOn;
-  const bp=$("btnPrep"); if(bp){ bp.disabled=lk; bp.style.opacity=lk?".45":"";
+  const bp=$("btnPrep"); if(bp){ bp.disabled=lk;   // greyed by the one disabled style (no inline fade)
     // Blue (the app's primary) only while there is something to clear — any
     // port with an effect on, the dimmer up, a colour pulled in or the speed
     // moved; once the rig is already at the cleared state it goes neutral.
@@ -3215,7 +3252,7 @@ function renderControl(){
   { const bf=$("btnFx"); if(bf) bf.classList.toggle("glow", ports.some(m=>(m.X||0)>0)); }
   // Undo is this controller's own, and locks with Clear all under live DMX or a test.
   { const bu=$("btnUndo"); if(bu){ let has=false; try{ has=!demoOn && !!localStorage.getItem(undoKey()); }catch(_){}
-      bu.disabled=!has||lk; bu.style.opacity=(has&&!lk)?"":".45"; bu.classList.toggle("glow",has&&!lk); } }
+      bu.disabled=!has||lk; bu.classList.toggle("glow",has&&!lk); } }
   const root=$("ports");
   ports.forEach((m,idx)=>{
     const p=idx+1;
@@ -3919,6 +3956,10 @@ function renderScenes(){
   [...scnSel].forEach(i=>{ if(!(i<all.length)) scnSel.delete(i); });
   scnDelPaint();
   { const h=$("scnHead"); if(h) h.classList.toggle("hidden",!all.length); }
+  // No scenes (UX review 2026-12-11): a line saying so, no Delete row, and Go greyed with nothing to recall.
+  { const e=$("scnEmpty"); if(e) e.classList.toggle("hidden",!!all.length);
+    const d=$("btnScnDel"); if(d) d.parentNode.classList.toggle("hidden",!all.length);
+    const g=$("scnGo"); if(g) g.disabled=!all.length; }
   all.forEach((sc,i)=>{
     const row=document.createElement("div");
     row.className="scene"; row.dataset.i=String(i);
@@ -4219,7 +4260,11 @@ renderScenes();
 // set a colour temperature, then pull lime out or push magenta in without
 // the other faders moving. Hue/Sat grabs redefine the chroma outright, so
 // they reset the trim; Kelvin moves keep it.
-const col={base:[255,214,170], duv:0, dim:100, _h:30};
+// col.k = the Kelvin last SET on the Kelvin fader (null once Hue or Sat redefine the colour, or when
+// seeded from a port's RGB). The readout shows it as set: turning Kelvin to colour (Tanner Helland) and
+// back (McCamy) is lossy, so 3200 read 3089 and 5600 read 5518 (UX review 2026-12-11, the DoP). Only
+// the readout and the thumb use it; what is sent still comes from col.base, as before.
+const col={base:[255,214,170], duv:0, dim:100, _h:30, k:null};
 // The ports the Colour tab works on: any set of them, each pill toggles (user, 2026-11-14).
 // Untouched, it is every port; All selects every port, or clears them when all are on.
 const colSel=new Set(); let colSelTouched=false, colPortsN=0; const colEngaged={};
@@ -4330,7 +4375,7 @@ function pushColour(){
   // A port with a Kelvin calibration (FW-97) gets its own corrected values, so the rig goes port by port.
   const kcAny=list.some(p=>kcPts(p).length), look=p=>kcLook(p,col.base,col.duv);
   list.forEach(p=>{ for(const k of ["R","G","B","D","X"]) hot[p+"."+k]=Date.now();
-    colLast[p]={sent:look(p), base:col.base.slice(), duv:col.duv}; });
+    colLast[p]={sent:look(p), base:col.base.slice(), duv:col.duv, k:col.k}; });
   // ALL + uniform personalities → the firmware's ALL.* commands: two radio
   // packets total instead of two per port (per-port bursts overflowed the
   // Android BLE queue and later ports silently missed writes).
@@ -4368,13 +4413,13 @@ function seedColour(){
   const m=t?ports[t-1]:null;
   const L=t?colLast[t]:null, near=(a,b)=>Math.abs((+a||0)-(+b||0))<=1;
   if(m && L && near(m.R,L.sent[0]) && near(m.G,L.sent[1]) && near(m.B,L.sent[2])){
-    col.base=L.base.slice(); col.duv=L.duv; col.dim=Math.round(portDim(t));   // the picker's own colour, not a re-read
+    col.base=L.base.slice(); col.duv=L.duv; col.k=L.k??null; col.dim=Math.round(portDim(t));   // the picker's own colour, not a re-read
   }else if(m){
     const pe=m.PE;
     if(isCctPe(pe)){                     // CW/WW port: derive CCT from the mix
       const ww=m.R??0, cw=m.G??0, tot=ww+cw;
       if(tot>0){
-        col.base=kelvin2rgb(2700+(cw/tot)*3800);
+        col.k=2700+(cw/tot)*3800; col.base=kelvin2rgb(col.k);
         col.dim=Math.round((m.D??100)*Math.max(ww,cw)/100);
       } else col.dim=0;                 // dark port: keep chroma, honest dim
       col.duv=0;
@@ -4382,7 +4427,7 @@ function seedColour(){
       const rgbIn=[(m.R??0)*2.55,(m.G??0)*2.55,(m.B??0)*2.55];
       const hsv=rgb2hsv(rgbIn);
       if(hsv.s>0.02) col._h=hsv.h;
-      col.base=hsv255(hsv.s>0.02?hsv.h:col._h, hsv.s, 1);
+      col.base=hsv255(hsv.s>0.02?hsv.h:col._h, hsv.s, 1); col.k=null;   // a colour read back: Kelvin worked out
       col.dim=Math.round((m.D??100)*hsv.v);
       col.duv=0;                        // trim can't be recovered from RGB
     } else { col.dim=0; col.duv=0; }    // black port: keep chroma, dim to 0
@@ -4397,20 +4442,20 @@ const COLS=[
   {id:"hue", label:"Hue",  min:0,max:360, rgbOnly:true,
    get:()=>{const h=rgb2hsv(col.base);return h.s>0.02?h.h:col._h;},
    set:v=>{const s=Math.max(rgb2hsv(col.base).s,0.05);
-           col._h=v; col.base=hsv255(v,s,1); col.duv=0;},
+           col._h=v; col.base=hsv255(v,s,1); col.duv=0; col.k=null;},
    fmt:v=>Math.round(v)+"°",
    bg:()=>"linear-gradient(to top,red,#ff0,#0f0,#0ff,#00f,#f0f,red)"},
   {id:"sat", label:"Sat",  min:0,max:100, rgbOnly:true,
    get:()=>rgb2hsv(col.base).s*100,
    set:v=>{const h=rgb2hsv(col.base),hh=h.s>0.02?h.h:col._h;
-           col.base=hsv255(hh,v/100,1); col.duv=0;},
+           col.base=hsv255(hh,v/100,1); col.duv=0; col.k=null;},
    fmt:v=>Math.round(v)+"%",
    bg:()=>{const h=rgb2hsv(col.base),hh=h.s>0.02?h.h:col._h;
            const[r,g,b]=hsv255(hh,1,1);
            return`linear-gradient(to top,#fff,rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)}))`;}},
   {id:"kel", label:"Kelvin",min:2000,max:10000,
-   get:()=>Math.max(2000,Math.min(10000,rgb2cct(col.base).cct)),
-   set:v=>{col.base=kelvin2rgb(Math.round(v/50)*50);},   // trim survives
+   get:()=>col.k!=null?col.k:Math.max(2000,Math.min(10000,rgb2cct(col.base).cct)),
+   set:v=>{col.k=Math.round(v/50)*50; col.base=kelvin2rgb(col.k);},   // trim survives
    fmt:v=>Math.round(v)+"K",
    bg:()=>"linear-gradient(to top,#ff7c1f,#ffd9a3,#ffffff,#c9dcff)"},
   {id:"duv", label:"ΔUV",  min:-100,max:100, rgbOnly:true,
@@ -4446,19 +4491,25 @@ function buildCols(){
       <span class="cv" id="cv_${c.id}"></span>`;
     root.appendChild(w);
     const el=w.querySelector(".colcol");
-    const drag=ev=>{
-      const r=el.getBoundingClientRect();
-      let f=1-(ev.clientY-r.top)/r.height;
-      f=Math.max(0,Math.min(1,f));
-      c.set(c.min+f*(c.max-c.min));
-      pushColour();
-    };
+    // A column NUDGES from where it is, like the Control wheels (UX review 2026-12-11, the gaffer): a
+    // touch used to jump the value to the finger and, with no ports picked, relight the whole rig, so a
+    // brush while picking the phone up changed the look on camera. Now nothing moves or is sent until
+    // the finger has travelled 8 px, then the value follows the travel (full column = full range).
     el.addEventListener("pointerdown",ev=>{
-      // Every new grab re-stomps the targets (FX=0 + manual): an effect
-      // re-armed from another tab since the last touch dies right here —
-      // the active tab owns the output, full stop.
-      Object.keys(colEngaged).forEach(k=>delete colEngaged[k]);
-      el.setPointerCapture(ev.pointerId); drag(ev);
+      el.setPointerCapture(ev.pointerId);
+      let y0=ev.clientY, v0=c.get(), moving=false;
+      const drag=e2=>{
+        if(!moving){
+          if(Math.abs(e2.clientY-y0)<8) return;
+          moving=true; y0=e2.clientY; v0=c.get();
+          // A real move re-stomps the targets (FX=0 + manual): an effect re-armed from another tab
+          // since the last touch dies right here; the active tab owns the output, full stop.
+          Object.keys(colEngaged).forEach(k=>delete colEngaged[k]);
+        }
+        const h=el.getBoundingClientRect().height||1;
+        c.set(Math.max(c.min,Math.min(c.max,v0+(y0-e2.clientY)/h*(c.max-c.min))));
+        pushColour();
+      };
       const mv=e2=>drag(e2);
       const up=()=>{ el.removeEventListener("pointermove",mv);
                      el.removeEventListener("pointerup",up);
@@ -4487,7 +4538,7 @@ function paintCols(){
   if(mixEl){
     if(cctMode){
       const m=cctMixOf(col.base);
-      mixEl.textContent=`WW ${m.ww}% · CW ${m.cw}% · ${Math.round(m.k)}K`;
+      mixEl.textContent=`WW ${m.ww}% · CW ${m.cw}%`;   // the Kelvin is the fader's own readout (2026-12-11)
     } else mixEl.textContent="";
   }
   const[r,g,b]=currentRGB();
@@ -4567,12 +4618,13 @@ function renderPortInfo(){
     faultChoreo("pi"+p, card, !!fw);
     $("pip"+p).textContent=`${PERS_NAMES[m.PE]??"?"} @ ${m.A??"—"} · head ${m.H??"—"}`;
     const ia=m.IA!=null?+m.IA:null, lim=+(m.OC||6500);
-    $("pic"+p).textContent=ia!=null?(ia/1000).toFixed(2)+" A":"—";
+    // Each reading with its limit after it (UX review 2026-12-11): the port's current Limit, its Trip temperature.
+    $("pic"+p).innerHTML=ia!=null?(ia/1000).toFixed(2)+" A"+(m.OC!=null?`<span class="tlim"> / ${(+m.OC/1000).toFixed(2)} A</span>`:""):"—";
     const cb=$("picb"+p);
     cb.style.width=ia!=null?Math.min(100,100*Math.max(0,ia)/lim)+"%":"0";
     cb.classList.toggle("hot", ia!=null && ia>0.9*lim);
     const T=m.T!=null?+m.T:null, ot=(+(m.OT||80))*10;
-    $("pit"+p).textContent=T!=null?(T/10).toFixed(1)+" °C":"—";
+    $("pit"+p).innerHTML=T!=null?(T/10).toFixed(1)+" °C"+(m.OT!=null?`<span class="tlim"> / ${+m.OT} °C</span>`:""):"—";
     const tb=$("pitb"+p);
     tb.style.width=T!=null?Math.max(0,Math.min(100,100*T/1000))+"%":"0";   // 0–100 °C scale
     tb.classList.toggle("hot", T!=null && T>0.9*ot);
@@ -6312,9 +6364,23 @@ $("tsStep").onclick=()=>testSeq(2);
 $("tsOff").onclick =()=>send("TESTSEQ=0");
 // Each look button says what it did (user, 2026-10-02: "DMX In seems to do
 // nothing" — it sent the baton with no sign of it).
-$("chBlack").onclick=async()=>{ if(await askConfirm(`This unit and every ${uWho()} unit down the DMX line go dark.`,{title:"Blackout the universe?",ok:"Blackout",danger:true})){ send("CHLOOK=1"); toast("Universe: blackout sent"); } };
-$("chFull").onclick=async()=>{ if(await askConfirm(`This unit and every ${uWho()} unit down the DMX line go to full.`,{title:"Full on across the universe?",ok:"Full on"})){ send("CHLOOK=9"); toast("Universe: full on sent"); } };
-$("chDmx").onclick=()=>{ send("CHLOOK=0"); toast("Universe: back to DMX in"); };
+$("chBlack").onclick=async()=>{ if(await askConfirm(`This unit and every ${uWho()} unit down the DMX line go dark.`,{title:"Blackout the universe?",ok:"Blackout",danger:true})){ send("CHLOOK=1"); univLookSet(1); toast("Universe: blackout sent"); } };
+$("chFull").onclick=async()=>{ if(await askConfirm(`This unit and every ${uWho()} unit down the DMX line go to full.`,{title:"Full on across the universe?",ok:"Full on"})){ send("CHLOOK=9"); univLookSet(9); toast("Universe: full on sent"); } };
+$("chDmx").onclick=()=>{ send("CHLOOK=0"); univLookSet(0); toast("Universe: back to DMX in"); };
+// The Universe look this phone sent (1 blackout, 9 full, 0 none), shown as a banner on Control until
+// DMX In (UX review 2026-12-11). The units down the line can't be seen from here, so it holds while
+// this unit shows the look too and goes once every port here has left manual (DMX In from the panel or
+// another phone). A new connection starts clear.
+var univLook=0, univAt=0;                  // var: renderControl may paint before this line has run
+function univLookSet(k){ univLook=k; univAt=Date.now(); univLookPaint(); }
+function univLookPaint(){
+  const w=$("univWarn"); if(!w) return;
+  // 4 s grace: the state just after the send can still show the ports out of manual.
+  if(univLook && Date.now()-univAt>4000 && ports.length && ports.every(m=>m && +(m.M||0)===0)) univLook=0;
+  w.classList.toggle("hidden",!univLook);
+  if(univLook) $("univWarnT").textContent=univLook===1?"Universe blackout":"Universe full on";
+}
+$("btnUnivRel").onclick=()=>$("chDmx").onclick();
 // Settings down the universe (user, 2026-10-02, APP-25): everything except
 // what identifies or patches a unit. The firmware builds the baton from its
 // own config on CHSET=1; the list here is the contract in words.
@@ -7258,15 +7324,20 @@ async function runOta(file, opts){
   return otaOk;
 }
 
-$("btnDisc").onclick=()=>{ userDisc=true;
+function discNow(){ userDisc=true;
   if(NBLE()){ NBLE().disconnect(); onDisconnected(); return; }
-  const d0=dev; dev=null; if(d0&&d0.gatt.connected) d0.gatt.disconnect(); };
+  const d0=dev; dev=null; if(d0&&d0.gatt.connected) d0.gatt.disconnect(); }
+// A tap on Disconnect asks first (UX review 2026-12-11, the gaffer): reconnecting costs time when the
+// AD calls "going again". The app's own drops (switch unit, PIN Cancel) call discNow straight.
+$("btnDisc").onclick=async()=>{
+  if(!await askConfirm("The controller carries on as it is. Reconnecting takes a few seconds.",{title:"Disconnect?",ok:"Disconnect"})) return;
+  discNow(); };
 // From the PIN screen: the same, and if the link is already dead there is no
 // disconnect event to come, so put the connect screen back directly.
 $("pinCancel").onclick=()=>{
   clearTimeout(authTimer); pinGen++; pinPending="";
   const live=NBLE()?NBLE().connected:!!(dev&&dev.gatt&&dev.gatt.connected);
-  $("btnDisc").onclick();
+  discNow();
   if(!live){ hideOverlay(); cmdChar=null; $("btnConnect").classList.remove("hidden");
     hello("<b>Disconnected.</b><div class='mini'>Tap your model to rejoin.</div>"); }
 };
@@ -7331,7 +7402,7 @@ $("btSwitch").onclick=()=>{
   closeBtSheet();
   if(demoOn){ $("btnConnect").click(); return; }
   // Drop this link first; the chooser opens once the controller is gone.
-  $("btnDisc").click();
+  discNow();
   setTimeout(()=>connect(),400);
 };
 // ---------- colour order per port (FW-75) ----------
@@ -7681,7 +7752,7 @@ function wbPaintAll(){
   { const wc=$("wbResetCap"); if(wc) wc.classList.toggle("na",!have); }   // (caption gone with the dashboard, 2026-10-02)
   $("prepGrid").classList.toggle("solo",!have);
   const any=ports.some((_,i)=>wbTrimmed(wbOf(i+1)));
-  b.classList.toggle("glow",any); b.disabled=!any; b.style.opacity=any?"":".45";
+  b.classList.toggle("glow",any); b.disabled=!any;
 }
 $("wbReset").onclick=()=>{
   const p=wbPort; if(!p) return;
@@ -8598,7 +8669,7 @@ function demoCmd(s){
     return; }
 }
 $("btnDemo").onclick=()=>{
-  demoOn=true;
+  demoOn=true; univLook=0;                 // a look sent to a real unit is not the demo's
   demoState();
   setDemoUi(true);
   $("title").textContent="JMB Lighting · demo";
@@ -8951,6 +9022,7 @@ const BACK_POPS=[                       // topmost first: the pop-up, and how it
 function backPop(){ return BACK_POPS.find(([id])=>{ const e=$(id); return e && !e.classList.contains("hidden"); }); }
 function backWant(){ return !!backPop() || !!document.body.dataset.tab || busy || (bleConnected() && !authed); }
 let backSkip=false;                     // our own history.back() is in flight: never send a second
+let backArmT=0;                         // when Back on Control asked for a second Back to disconnect
 function backSync(){
   if(backSkip) return;
   const has=!!(history.state && history.state.jmbBack), want=backWant();
@@ -8962,7 +9034,11 @@ addEventListener("popstate",()=>{
   const p=backPop();
   if(p) p[1]();
   else if(document.body.dataset.tab && activeTabName()!=="control") selectTab("control");
-  else if(document.body.dataset.tab){ if(demoOn) exitDemo(); else $("btnDisc").onclick(); }   // Control: out to the connect screen
+  // Control: out to the connect screen, on a second Back within 2.5 s (UX review 2026-12-11: one
+  // stray Back gesture dropped the link).
+  else if(document.body.dataset.tab){
+    if(Date.now()-backArmT<2500){ backArmT=0; if(demoOn) exitDemo(); else discNow(); }
+    else { backArmT=Date.now(); toast(demoOn?"Back again to leave the demo":"Back again to disconnect",2500); } }
   else if(busy){ connAbort=true; userDisc=true; connDrop(); hello(HELLO0); }   // the unit list or Connecting: cancel, stay
   else if(bleConnected() && !authed) $("pinCancel").onclick();                // Unlocking: as the PIN box's Disconnect
   setTimeout(backSync,0);
@@ -8972,6 +9048,27 @@ addEventListener("popstate",()=>{
   mo.observe(document.body,{attributes:true,attributeFilter:["data-tab"]});
   const nav=$("nav"); if(nav) mo.observe(nav,{attributes:true,subtree:true,attributeFilter:["class"]});
   backSync(); }
+// Screen kept awake while the app shows a controller (UX review 2026-12-11, the gaffer: the phone slept
+// between set-ups). body[data-tab] is set exactly then; the lock goes on the connect screen and while
+// the page is hidden (the browser drops it there anyway, so it is asked for again on return).
+let wakeLk=null, wakeBusy=false;
+const wakeWant=()=>!!document.body.dataset.tab && !document.hidden;
+async function wakeSync(){
+  if(wakeBusy || !("wakeLock" in navigator)) return;
+  const want=wakeWant();
+  if(want===!!wakeLk) return;
+  wakeBusy=true;
+  try{
+    if(want){ const l=await navigator.wakeLock.request("screen"); wakeLk=l;
+              l.addEventListener("release",()=>{ if(wakeLk===l) wakeLk=null; }); }
+    else { const l=wakeLk; wakeLk=null; await l.release(); }
+  }catch(_){ wakeLk=null; }               // refused (battery saver, no permission): the phone sleeps as before
+  wakeBusy=false;
+  if(want!==wakeWant()) wakeSync();       // the view changed while the request was out
+}
+document.addEventListener("visibilitychange",wakeSync);
+new MutationObserver(wakeSync).observe(document.body,{attributes:true,attributeFilter:["data-tab"]});
+wakeSync();
 
 // ?demo[&tab=colour] — auto-start demo mode (store-screenshot capture via
 // headless Chrome; also handy for sharing a live demo link). Tab optional.
