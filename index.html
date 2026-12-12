@@ -174,6 +174,7 @@
      name keeps the whole left of the head. The card's 12 px top margin takes
      the overhang. */
   .pcard { position:relative; margin-top:24px; }   /* room above each card so its badge reads as its own (user, 2026-10-02) */
+  #ports > .pcard:first-child { margin-top:16px; } /* the first card (its online badge) up a little under the dashboard (user 2026-12-12) */
   .pbadges { position:absolute; top:-10px; left:0; right:0; display:flex; justify-content:center;
              gap:6px; pointer-events:none; }
   .pbadges .badge { pointer-events:auto; line-height:16px; box-shadow:0 0 0 3px var(--bg); }
@@ -546,7 +547,9 @@
     body[data-tab="control"] .dash { position:sticky; top:calc(var(--hdrH,64px) + var(--chipsH,42px)); z-index:4;
       margin:0 -16px; padding:8px 32px 10px; border-bottom:1px solid var(--line);
       background:rgba(22,27,35,.92); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); }
-    body[data-tab="control"] #ports .card { scroll-margin-top:calc(var(--hdrH,64px) + var(--chipsH,42px) + 72px); }
+    /* 72: the pinned dashboard only. html's scroll-padding already clears the header and pills, and the two
+       add up: with both in here a jumped-to card landed ~118 px low (found 2026-12-12 with full-screen cards). */
+    body[data-tab="control"] #ports .card { scroll-margin-top:72px; }
   }
   /* Fitted tabs (fitTo): Colour, and Control on a one-port controller
      (body.one). The card ends just above the nav rather than 24 px short,
@@ -824,15 +827,21 @@
     pointer-events:none; opacity:.45; }
   /* Full / Out beside the dimmer (user 2026-12-12, after the three-reviewer look and mock-up B): each takes a
      0.5 s hold, so a thumb brushing past while scrolling the cards can't light or kill a port; the one used
-     turns amber "Back <level>" until tapped. A fixed grid (44 | wheel | gap | wheel | 44) keeps the wheels
-     where they were. Right of the speed wheel, 1× (a tap, level with 1.0× on the wheel): landing exactly on
-     the designed tempo by dragging was nearly impossible (user 2026-12-12: "I did like the 1× button"). */
-  #ports .row.wheels { display:grid; grid-template-columns:44px 74px 1fr 74px 44px; column-gap:6px;
-                       align-items:stretch; justify-content:stretch; }
-  #ports .row.wheels .snap { grid-column:1; display:flex; flex-direction:column; gap:6px; }
+     turns amber "Back <level>" until tapped. Right of the speed wheel, 1× (a tap, level with 1.0× on the
+     wheel): landing exactly on the designed tempo by dragging was nearly impossible (user 2026-12-12: "I did
+     like the 1× button"). The wheels stay where they always sat, evenly spread (three equal spaces, as the old
+     space-evenly row), and the buttons sit centred in the outer two spaces (user 2026-12-12: "I quite like
+     the position they were in ... the space to the left and the right of them can be used for these
+     buttons"; a fixed 44 px edge column pushed the wheels out on a wide phone and left a big middle gap). */
+  #ports .row.wheels { display:grid;   /* 10px: the old row's gap, so the wheels land exactly where they were */
+                       grid-template-columns:minmax(44px,1fr) 74px 1fr 10px 74px minmax(44px,1fr);
+                       column-gap:0; align-items:stretch; justify-content:stretch; }
+  #ports .row.wheels .snap { grid-column:1; justify-self:center; width:44px;
+                             display:flex; flex-direction:column; gap:6px; }
   #ports .row.wheels .wheelbox[id^="wd"] { grid-column:2; }
-  #ports .row.wheels .wheelbox[id^="ws"] { grid-column:4; }
-  #ports .row.wheels .snapsp { grid-column:5; display:flex; flex-direction:column; justify-content:center; }
+  #ports .row.wheels .wheelbox[id^="ws"] { grid-column:5; }
+  #ports .row.wheels .snapsp { grid-column:6; justify-self:center; width:44px;
+                               display:flex; flex-direction:column; justify-content:center; }
   .snapb.one { flex:0 0 44px; }
   .snapb { flex:1 1 0; min-height:44px; width:44px; padding:0; font-size:13px; font-weight:600; line-height:1.15;
            border-radius:9px; position:relative; overflow:hidden; user-select:none; -webkit-user-select:none;
@@ -2053,7 +2062,7 @@ const FAULTS = [[0x01,"OCP"],[0x02,"TEMP"],[0x04,"TEMP B"],[0x08,"SHORT"],
 let dev=null, cmdChar=null, stateChar=null, authed=false, authTimer=null;
 // Bump on every deploy — shown in Setup, the fastest way to spot a stale
 // cached copy on a phone.
-const APP_VER="2026-12-12a.snap";
+const APP_VER="2026-12-12b.snapfit";
 // Over-current ceiling in amps, from the controller's fitted-shunt key (SH):
 // 6.5 A on 10 mΩ boards (sense chain clips at 6.59 A), 6.75 A on 5 mΩ.
 function ocpCapA(){ return (typeof kv!=="undefined" && kv.SH==="5") ? 6.75 : 6.5; }
@@ -2299,9 +2308,27 @@ function fitCols(){
 function fitControl(){
   const ws=[...document.querySelectorAll("#ports .wheelbox")], one=ports.length===1;
   document.body.classList.toggle("one",one);
-  if(!one){ ws.forEach(w=>{ if(w.style.height) w.style.height=""; }); return; }   // 4our / 8ight scroll their cards
   if(activeTabName()!=="control") return;
+  if(!one){ fitCards(ws); return; }      // 4 Port / 8 Port scroll their cards, one screen each
   fitTo(ws,100,320);                     // 100: Full and Out (44 each) still stack beside the dimmer
+}
+// 4 Port / 8 Port (user 2026-12-12: "on the four it's squashed ... cut off port two so you don't see it until
+// you scroll"): the wheels grow until a port card fills the room between the pinned rows and the nav, so
+// port 1 fills the screen and port 2 starts below it. One height for every card, taken from port 1, so the
+// wheels match down the list; never below the old 150 px (a short or sideways screen scrolls as before) and
+// at most 320 (a tablet shows more than one card). Measured, never assumed: the nav, the pinned dashboard
+// (only pinned on a window 560 px or taller; else the pills are the last pinned row) and the card's margin.
+function fitCards(ws){
+  const card=document.querySelector("#ports .pcard"), nav=$("nav");
+  if(!card || !nav || !ws.length) return;
+  const dash=document.querySelector(".dash");
+  const pin=(dash && getComputedStyle(dash).position==="sticky") ? dash : $("chips");
+  if(!pin) return;
+  const room=nav.getBoundingClientRect().top - 8 - pin.getBoundingClientRect().bottom
+             - parseFloat(getComputedStyle(card).marginTop||"0");
+  const cur=ws[0].getBoundingClientRect().height;
+  const h=Math.max(150,Math.min(320,Math.round(cur + room - card.getBoundingClientRect().height)));
+  if(Math.abs(h-cur)>=1) ws.forEach(w=>w.style.height=h+"px");
 }
 addEventListener("resize",()=>{ fitCols(); fitControl(); });
 document.querySelectorAll("#nav button").forEach(btn=>{
