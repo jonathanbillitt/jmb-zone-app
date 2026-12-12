@@ -738,25 +738,22 @@
   .scntrans .conkey { flex:1.35 1 0; }
   /* Cue mode: Wait is not in play, so it greys — still editable (user, 2026-10-03). */
   #tab-scenes.cuemode .scwait, #tab-scenes.cuemode #scnHead span:nth-child(3) { opacity:.4; }
-  /* Go and Stop as console keys (user, 2026-10-03: "look more like real
-     console buttons"): a filled cap with a lit top edge, a dark bottom edge
-     it sinks onto when pressed, bold capitals; Go lights up while Follow runs. */
-  .conkey { flex:1.35 1 0; border-radius:11px; font-size:15px; font-weight:800; letter-spacing:.08em;
-            text-transform:uppercase; padding:12px 0; border:1px solid rgba(0,0,0,.55);
-            text-shadow:0 1px 0 rgba(255,255,255,.18);
-            box-shadow:0 4px 0 var(--edge), 0 6px 12px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.35);
-            transform:translateY(-2px); transition:transform .06s, box-shadow .06s, filter .2s; }
-  .conkey:active:not(:disabled) { transform:translateY(2px);
-            box-shadow:0 0 0 var(--edge), 0 2px 6px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.2); }
-  #scnGo { --edge:#0e5a2b; background:linear-gradient(180deg,#4fe389 0%,#2db25c 55%,#219a4d 100%); color:#06240f; }
-  #scnGo.glow { box-shadow:0 4px 0 var(--edge), 0 0 20px rgba(63,217,119,.75), inset 0 1px 0 rgba(255,255,255,.45);
-                filter:brightness(1.12); }
-  #scnStop { --edge:#6e1612; background:linear-gradient(180deg,#ff6b63 0%,#d9342c 55%,#b8261f 100%); color:#2b0604; }
-  /* Go: no scenes to recall yet; Stop: no Follow run. A disabled key sits flat, no raised cap: a cap
-     standing proud says "press me" (re-review 2026-12-11: a dimmed raised Go was the heaviest thing on
-     the empty Scenes screen). */
-  #scnStop:disabled, #scnGo:disabled { opacity:.42; filter:saturate(.3); transform:none;
-            box-shadow:none; text-shadow:none; }
+  /* Go and Stop: outline keys with a play / stop mark (user 2026-12-12, option 2 of the Go / Stop mock-up:
+     "outline and shape"). The big solid green and red caps (2026-10-03) went: a solid block of colour is
+     kept for warnings, so a key shows its colour as a surround and coloured writing, like the pills.
+     Go glows softly while Follow runs. */
+  .conkey { flex:1.35 1 0; border-radius:11px; font-size:16px; font-weight:600; padding:12px 0;
+            background:var(--card2); transition:box-shadow .2s, background .1s; }
+  .conkey:active:not(:disabled) { transform:none; filter:none; background:#263040; }
+  .conkey::before { content:""; display:inline-block; background:currentColor; margin-right:8px; }
+  #scnGo { border:1px solid #3fb950; color:#3fb950; }
+  #scnGo::before { width:10px; height:12px; clip-path:polygon(0 0,100% 50%,0 100%); vertical-align:-1px; }
+  #scnGo.glow { box-shadow:0 0 12px rgba(63,185,80,.4), inset 0 0 8px rgba(63,185,80,.14); }
+  #scnStop { border:1px solid #f85149; color:#f85149; }
+  #scnStop::before { width:10px; height:10px; border-radius:2px; vertical-align:0; }
+  /* Go: no scenes to recall yet; Stop: no Follow run. The same dashed grey as every other disabled button. */
+  #scnStop:disabled, #scnGo:disabled { background:transparent; border:1px dashed #3a4656; color:#7f8b98;
+            box-shadow:none; }
   .scntrans button.sel { background:#123a5e; border-color:var(--acc); color:var(--acc); }
   .scntrans button.glow { border-color:var(--acc); color:var(--acc);
                           box-shadow:0 0 10px rgba(77,163,255,.45), inset 0 0 8px rgba(77,163,255,.18); }
@@ -825,6 +822,31 @@
   .dmxlock .row.ch,
   .dmxlock .row.wheels, .dmxlock select[id^="x"] {
     pointer-events:none; opacity:.45; }
+  /* Full / Out beside the dimmer (user 2026-12-12, after the three-reviewer look and mock-up B): each takes a
+     0.5 s hold, so a thumb brushing past while scrolling the cards can't light or kill a port; the one used
+     turns amber "Back <level>" until tapped. A fixed grid (44 | wheel | gap | wheel | 44) keeps the wheels
+     where they were. Right of the speed wheel, 1× (a tap, level with 1.0× on the wheel): landing exactly on
+     the designed tempo by dragging was nearly impossible (user 2026-12-12: "I did like the 1× button"). */
+  #ports .row.wheels { display:grid; grid-template-columns:44px 74px 1fr 74px 44px; column-gap:6px;
+                       align-items:stretch; justify-content:stretch; }
+  #ports .row.wheels .snap { grid-column:1; display:flex; flex-direction:column; gap:6px; }
+  #ports .row.wheels .wheelbox[id^="wd"] { grid-column:2; }
+  #ports .row.wheels .wheelbox[id^="ws"] { grid-column:4; }
+  #ports .row.wheels .snapsp { grid-column:5; display:flex; flex-direction:column; justify-content:center; }
+  .snapb.one { flex:0 0 44px; }
+  .snapb { flex:1 1 0; min-height:44px; width:44px; padding:0; font-size:13px; font-weight:600; line-height:1.15;
+           border-radius:9px; position:relative; overflow:hidden; user-select:none; -webkit-user-select:none;
+           -webkit-touch-callout:none; touch-action:manipulation; }
+  .snapb small { display:block; font-size:10px; font-weight:500; color:var(--dim); margin-top:3px; }
+  .snapb::after { content:""; position:absolute; inset:0; background:rgba(77,163,255,.38); pointer-events:none;
+                  transform:scaleY(0); transform-origin:bottom; transition:transform .12s; }
+  .snapb.holding::after { transform:scaleY(1); transition:transform .5s linear; }   /* the hold filling up */
+  /* Back: active, so the pills' look, an amber surround and amber writing on the normal button; solid colour
+     is kept for warnings (user 2026-12-12: "more of an amber rather than yellow ... I don't like bright
+     saturates"; "solid blocks of colour are good for warnings ... for active ... the surround and colour
+     on the writing"). */
+  .snapb.back { border-color:#c98a2e; color:#f0b35e; }
+  .snapb.back small { color:#e0a552; font-weight:600; }
   .wheelbox { position:relative; width:74px; height:150px; user-select:none;
               touch-action:none; cursor:ns-resize; border-radius:12px;
               border:1px solid var(--line); overflow:hidden;
@@ -988,7 +1010,7 @@
     #navPill, .tbar i, .pbar i{ transition:none !important; } }
   /* One disabled look across the app (UX review 2026-12-11): a dashed outline on no fill, the words muted
      but readable (5:1). "Not available now" no longer looks like a plain button that is simply off.
-     Last in the sheet so it outranks the lit and coloured looks; Go and Stop keep their console-key look.
+     Last in the sheet so it outranks the lit and coloured looks; Go and Stop have their own (dashed, grey).
      Re-review 2026-12-11: the dashed edge (2.4:1) out-drew a live button's edge (1.4:1), so a disabled
      Update Firmware was the loudest button on its card. Edge now 1.8:1, normal weight. */
   button:not(.conkey):disabled, #btnPrep:disabled {
@@ -2031,7 +2053,7 @@ const FAULTS = [[0x01,"OCP"],[0x02,"TEMP"],[0x04,"TEMP B"],[0x08,"SHORT"],
 let dev=null, cmdChar=null, stateChar=null, authed=false, authTimer=null;
 // Bump on every deploy — shown in Setup, the fastest way to spot a stale
 // cached copy on a phone.
-const APP_VER="2026-12-11c.uxfix2";
+const APP_VER="2026-12-12a.snap";
 // Over-current ceiling in amps, from the controller's fitted-shunt key (SH):
 // 6.5 A on 10 mΩ boards (sense chain clips at 6.59 A), 6.75 A on 5 mΩ.
 function ocpCapA(){ return (typeof kv!=="undefined" && kv.SH==="5") ? 6.75 : 6.5; }
@@ -2279,7 +2301,7 @@ function fitControl(){
   document.body.classList.toggle("one",one);
   if(!one){ ws.forEach(w=>{ if(w.style.height) w.style.height=""; }); return; }   // 4our / 8ight scroll their cards
   if(activeTabName()!=="control") return;
-  fitTo(ws,72,320);
+  fitTo(ws,100,320);                     // 100: Full and Out (44 each) still stack beside the dimmer
 }
 addEventListener("resize",()=>{ fitCols(); fitControl(); });
 document.querySelectorAll("#nav button").forEach(btn=>{
@@ -2685,6 +2707,43 @@ const portDim=p=>zHeld[p]!=null ? zHeld[p] : zDimNow(p);
 // different unit (cards rebuilt); otherwise a reconnect to the same one, which
 // keeps its holds (zLoad brings them back after a new pick of the same name).
 var dmxSeen=false;                         // a desk has driven this unit since the connection (DMX lost pill)
+// Full / Out beside each dimmer wheel (user 2026-12-12). snapBack[p] = {lvl, tgt, k, at}: the level before the
+// first Full or Out, which button holds it ("F"/"O"), and the level that snap set. Kept on this phone only,
+// never written to the controller. It goes when the level is changed any other way (the wheel, a scene,
+// the panel, another phone), with Clear all, under a live desk, or with a new connection.
+var snapBack={};
+function snapClearAll(){ for(const k in snapBack) delete snapBack[k]; }
+function snapPaint(p){
+  const b=snapBack[p];
+  for(const k of ["F","O"]){
+    const el=$(`sn${k}${p}`); if(!el) continue;
+    const back=!!b && b.k===k, st=back?"b"+b.lvl:k;
+    if(el.dataset.st===st) continue;          // only touch the button when its look changes
+    el.dataset.st=st;
+    el.classList.toggle("back",back);
+    el.innerHTML=back?`Back<small>${+b.lvl}%</small>`:(k==="F"?"Full":"Out")+"<small>hold</small>";
+    el.title=back?`Tap: dimmer back to ${+b.lvl}%`:(k==="F"?"Hold: dimmer to full":"Hold: dimmer to 0");
+  }
+}
+// A button that acts only after a 0.5 s hold (it fills as you hold); moving the finger, or the page scrolling,
+// cancels it. A plain tap runs onTap instead (Back, or a hint).
+function holdBtn(el,onHold,onTap){
+  let t=0, x0=0, y0=0, fired=false;
+  const stop=()=>{ clearTimeout(t); t=0; el.classList.remove("holding"); };
+  el.addEventListener("contextmenu",e=>e.preventDefault());   // a long press must not open a menu
+  el.addEventListener("pointerdown",e=>{
+    if(e.button>0) return;
+    fired=false; x0=e.clientX; y0=e.clientY;
+    if(el.classList.contains("back")) return;                 // Back is a tap
+    el.classList.add("holding");
+    t=setTimeout(()=>{ t=0; fired=true; el.classList.remove("holding");
+      try{ navigator.vibrate&&navigator.vibrate(15); }catch(_){}
+      onHold(); },500);
+  });
+  el.addEventListener("pointermove",e=>{ if(t && Math.hypot(e.clientX-x0,e.clientY-y0)>10) stop(); });
+  for(const ev of ["pointerup","pointercancel","pointerleave"]) el.addEventListener(ev,stop);
+  el.addEventListener("click",()=>{ if(fired){ fired=false; return; } onTap(); });
+}
 // DMX lost (re-review 2026-12-11, the gaffer): once a desk has driven the rig on this connection, its
 // signal stopping shows solid amber "DMX lost" until it comes back or Clear in the pill's box, so a
 // dropped desk no longer looks like a job with no desk at all.
@@ -2697,7 +2756,7 @@ function paintDmxPill(){
 }
 function resetUnitState(full){
   for(const k in kv) delete kv[k];
-  dmxSeen=false;
+  dmxSeen=false; snapClearAll();
   for(const o of [zCol,zSentT,zFx,zFxT,zDim,zDimT,portSeen,colLast]) for(const k in o) delete o[k];
   cycKeys.clear(); lastHdr=0; firstHdr=0;
   scnStop(); recallGen++; clearInterval(fadeTimer); fadeTimer=null;
@@ -3355,6 +3414,9 @@ function renderControl(){
     }
     const fresh=k=>Date.now()-(hot[p+"."+k]||0)>=HOT_MS;
     if(wheels[p+".D"] && fresh("D")) wheels[p+".D"].set(portDim(p));   // the held dimmer while black (zeroGuard)
+    { const b=snapBack[p];                   // Back goes once the level is moved some other way, or a desk takes over
+      if(b && (card.classList.contains("dmxlock") || (fresh("D") && Date.now()-b.at>2500 && Math.round(portDim(p))!==b.tgt))) delete snapBack[p];
+      snapPaint(p); }
     if(wheels[p+".S"] && fresh("S")) wheels[p+".S"].set(m.S??128);
     if(fresh("L")) paintLabel(p,m.L||"");
     faultChoreo(p, card, flt);
@@ -3437,8 +3499,10 @@ function buildCard(p){
            Built by paintRows(); the keys are the five outputs R G B WH AM. -->
       <div class="chrows" id="rows${p}"></div>
       <div class="row wheels">
+        <div class="snap"><button type="button" class="snapb" id="snF${p}"></button><button type="button" class="snapb" id="snO${p}"></button></div>
         <div class="wheelbox" id="wd${p}"></div>
         <div class="wheelbox" id="ws${p}"></div>
+        <div class="snapsp"><button type="button" class="snapb one" id="snS${p}" title="Effect speed back to 1×">1×</button></div>
       </div>
       <!-- Three sheets — Patch / Output / Protection — a button each, with
            every set value printed beneath it so nothing is hidden (user,
@@ -3728,10 +3792,31 @@ function buildCard(p){
       // dimmer rides on top of effects, so only claim manual when idle.
       const m=ports[p-1]||{};
       if(!((m.X||0)>0)) ensureMan(p);
+      if(snapBack[p]){ delete snapBack[p]; snapPaint(p); }   // a hand on the wheel: no Back to go to
       touch("D"); sendThrottled(p+".DIM",`P${p}.DIM=${v}`); }});
   wheels[p+".S"]=makeWheel(d.querySelector("#ws"+p),{
     label:"FX SPEED", min:0, max:255, value:128, fmt:v=>fxSpeedText(p,v),
     onInput:v=>{ touch("S"); sendThrottled(p+".FXS",`P${p}.FXS=${v}`); }});
+  // Full / Out (user 2026-12-12): the dimmer only, the same path as the wheel, so a running effect keeps
+  // running and an idle port goes manual. The button used becomes Back <level> until tapped; a second
+  // snap keeps the first level, so Out then Full then Back still comes home.
+  const snapSet=v=>{ const m=ports[p-1]||{};
+    if(!((m.X||0)>0)) ensureMan(p);
+    touch("D"); m.D=v; send(`P${p}.DIM=${v}`);
+    if(wheels[p+".D"]) wheels[p+".D"].set(v); };
+  const snapGo=k=>{
+    const wd=wheels[p+".D"], tgt=k==="F"?100:0, cur=Math.round(wd?wd.get():portDim(p)), b=snapBack[p];
+    if(b) snapBack[p]={...b, tgt, k, at:Date.now()};
+    else if(cur!==tgt) snapBack[p]={lvl:cur, tgt, k, at:Date.now()};
+    snapSet(tgt); snapPaint(p); };
+  for(const k of ["F","O"]) holdBtn(d.querySelector(`#sn${k}${p}`), ()=>snapGo(k), ()=>{
+    const b=snapBack[p];
+    if(b && b.k===k){ delete snapBack[p]; snapSet(b.lvl); snapPaint(p); }
+    else toast(k==="F"?"Hold Full to go to full":"Hold Out to go to 0",1800); });
+  // 1×: the effect speed back to the designed tempo (128), the speed wheel's own path.
+  d.querySelector("#snS"+p).addEventListener("click",()=>{
+    touch("S"); send(`P${p}.FXS=128`); const m=ports[p-1]; if(m) m.S=128;
+    if(wheels[p+".S"]) wheels[p+".S"].set(128); });
   return d;
 }
 
@@ -3786,7 +3871,7 @@ function makeWheel(host,{label,min=0,max=100,value=min,fmt=v=>v,onInput}){
     host.addEventListener("pointercancel",up);   // notification-shade swipes
   });
   paint();
-  return { set:v=>{ cur=v; paint(); } };
+  return { set:v=>{ cur=v; paint(); }, get:()=>cur };   // get: what the wheel shows (Full / Out remember it)
 }
 
 // ---------- Scenes on the controller (docs/SCENES_DESIGN.md; user 2026-11-17 "lets give them all a go") ----------
@@ -6599,6 +6684,7 @@ $("btnPrep").onclick=async()=>{
   // Keep what is about to go, for Undo on the dashboard (user, 2026-10-02),
   // under this controller's name; the demo keeps none (app review 2026-10-29).
   if(!demoOn) try{ localStorage.setItem(undoKey(),JSON.stringify(snapshotPorts())); }catch(_){}
+  snapClearAll();                          // no Full / Out Back survives a Clear all
   // Clear to a clean programming base: effect OFF, colour full, speed at
   // designed tempo, dimmer down — nothing lights until you raise a wheel.
   const five=+(kv.NCH||3)===5;             // White and Amber are outputs on the five-output rigs
