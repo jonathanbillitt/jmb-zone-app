@@ -1,11 +1,11 @@
 {
-  "version": "3.4.2",
-  "build": "f53a20b-20261209",
-  "size": 1310760,
-  "crc32": "104cbb3b",
-  "sha256": "43fd84e6de613fcc6b707b71bdb1570d8e6406f361c36e14ade7050741cddb5f",
-  "date": "2026-12-09",
-  "notes": "Version 3.4.2 for 3.x controllers, with port firmware 2.9.6. A held short now retries three times and latches SHORT without restarting the controller. Health -> Faults lists what tripped, on which port and how long ago; Clear All Faults re-arms every port and empties the list. Port settings values: press to select, turn, press to set. While a fold is acting, the home screen shows a small F in the temperature or current box. The fault triangle blinks in every menu while a fault is live. One hold from sleep goes straight to unlocked. Fixes a rare panel restart when leaving Port settings.",
+  "version": "3.4.3",
+  "build": "84e4beb-20261218",
+  "size": 1314856,
+  "crc32": "0a8d98f7",
+  "sha256": "deec8ef19ec0cff64b76f1157639bc0a1441361346201f45da4ae45ebffcd3d6",
+  "date": "2026-12-18",
+  "notes": "Version 3.4.3 for 3.x controllers, with port firmware 2.9.7. Smoother colour fades from a desk. Camera 19.2k now runs at a true 19.2 kHz on five-output ports. Off and Universe Blackout stay dark with no desk connected, including after a power cycle. A strobe no longer raises a false SUPPLY fault. Setup -> Info shows the serial number, firmware versions and hours on one page.",
   "file": "firmware.jmbx",
   "encrypted": true,
   "host": "3x",
@@ -13,10 +13,10 @@
   "key_fp": "99e4f519",
   "stm_port": {
     "file": "stm_port.jmbx",
-    "size": 21484,
-    "crc32": "5d537b4e",
-    "sha256": "99915f9a749781eb93dc0ae62fb00253f86e8d06a10ee1546f2837c5cdc17b0f",
+    "size": 21792,
+    "crc32": "1bba382a",
+    "sha256": "39633040edc60b42fb2965b8856972a05f48c4fcf3354c27c1a97e11df188f50",
     "target": "port5",
-    "image_crc32": "11a02e81"
+    "image_crc32": "bbb77a9b"
   }
 }
