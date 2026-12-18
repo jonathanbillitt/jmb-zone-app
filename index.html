@@ -90,6 +90,7 @@
      (brightness) while held, springing back on release — instant confirmation
      the tap registered, without layout shift (transform only). */
   button:active { transform: scale(.94); filter: brightness(1.35); }
+  button { touch-action:manipulation; }   /* quick taps (Tap tempo) are taps, never a double-tap zoom */
   a.dbtn { display:inline-block; background:var(--card2); color:var(--text);
            border:1px solid var(--line); border-radius:8px; padding:9px 14px;
            font-size:14px; text-decoration:none;
@@ -210,6 +211,30 @@
   #pcBody .row button.danger { width:100%; }
   #pcBody .mini { margin-top:2px; }
   .unit { color:var(--dim); font-size:13px; width:auto; }
+  /* Protection sheet (user 2026-12-18): the Limit calculator in its own dashed box, marked as calculation only;
+     an arrow from it into the Limit it fills in; Min / Max beside Limit and Trip, a hold like Full / Out. */
+  #pcBody .prot .row { flex-wrap:nowrap; gap:8px; }
+  #pcBody .prot .row input { flex:0 0 82px; width:82px; min-width:0; }
+  #pcBody .prot .row .unit { flex:0 0 22px; white-space:nowrap; }
+  .ltbox { border:1px dashed #46506a; border-radius:12px; background:rgba(255,255,255,.025);
+           padding:10px 11px; margin:0 -12px; display:flex; flex-direction:column; gap:6px; }
+  .ltbox .lth { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .ltbox .lth b { font-size:14.5px; color:var(--text); }
+  .ltbox .lth select { flex:0 0 82px; width:82px; }
+  .ltbox .ltc { font-size:12.5px; line-height:1.35; color:var(--dim); margin-top:-2px; }
+  .ltflow { display:flex; align-items:center; gap:8px; min-height:28px; margin:-9px 0; font-size:12px; line-height:1.25;
+            color:var(--dim); font-variant-numeric:tabular-nums; }
+  .ltflow svg { flex:0 0 82px; margin-left:74px; }
+  .ltflow.on { color:var(--acc); }  .ltflow.over { color:var(--warn); }
+  #pcBody .prot .row input.ltset { border-color:var(--acc); box-shadow:0 0 10px rgba(77,163,255,.3); }
+  .snapb.mmx { flex:0 0 54px; width:54px; min-height:40px; font-size:13.5px; font-weight:500; }
+  .snapb.mmx.lo { margin-left:auto; }
+  .snapb.mmx.on { border-color:var(--acc); color:var(--acc); }
+  @media (max-width:375px){ #pcBody .prot .row input { flex-basis:72px; width:72px; }
+    .ltflow svg { flex-basis:72px; }  .snapb.mmx { flex-basis:48px; width:48px; } }
+  @media (max-width:340px){ #pcBody .prot .row { gap:6px; }  #pcBody .prot .row label { width:50px; }
+    #pcBody .prot .row input { flex-basis:64px; width:64px; }  .snapb.mmx { flex-basis:44px; width:44px; }
+    .ltflow svg { flex-basis:64px; margin-left:56px; } }
   /* Ports-tab cards have no .plabel — the title itself pushes badges right */
   #portInfo .port-head h2 { flex:1; }
   /* Universe viewer takes the whole screen while open — 512 cells need
@@ -283,25 +308,43 @@
     background:var(--card); border-bottom:1px solid var(--line); }
   #docOv .dochead b { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   #docFrame { flex:1; min-height:0; width:100%; border:0; background:#fff; }
-  .row input[type=range] { flex:1; min-width:120px; accent-color:var(--acc); height:26px; }
-  .row.r input[type=range] { accent-color:var(--r); }
-  .row.g input[type=range] { accent-color:var(--g); }
-  .row.b input[type=range] { accent-color:var(--b); }
+  /* Sliders drawn by the app, so every phone shows the same one (Jonathan 2026-12-17, the iPhone's own has a
+     white knob and a pale track: "Let's have them looking the same"). The look is Chrome's: 8 px track, 16 px
+     knob in the channel's colour. --sc = colour, --sv = 0..1 (rngPaint). The grab area is 36 px because an
+     iPhone only drags from the knob itself; the track is drawn 10 px in from each end to allow for it, and the
+     negative side margins give that back, so the slider sits where it always did. */
+  input[type=range] { -webkit-appearance:none; appearance:none; background:none; --sc:var(--acc); }
+  input[type=range]::-webkit-slider-runnable-track { height:8px; background:
+    radial-gradient(circle at 14px 50%, var(--sc) 3.7px, transparent 4.2px) 0 0/14px 100% no-repeat,
+    linear-gradient(var(--sc), var(--sc)) 14px 0/calc(4px + (100% - 36px)*var(--sv,.5)) 100% no-repeat,
+    radial-gradient(circle at 14px 50%, #3b3b3b 2.7px, transparent 3.2px) 0 0/14px 100% no-repeat,
+    radial-gradient(circle at 0 50%, #3b3b3b 2.7px, transparent 3.2px) 100% 0/14px 100% no-repeat,
+    linear-gradient(#3b3b3b, #3b3b3b) 50% 50%/calc(100% - 28px) 6px no-repeat,
+    radial-gradient(circle at 14px 50%, #858585 3.7px, transparent 4.2px) 0 0/14px 100% no-repeat,
+    radial-gradient(circle at 0 50%, #858585 3.7px, transparent 4.2px) 100% 0/14px 100% no-repeat,
+    linear-gradient(#858585, #858585) 50% 50%/calc(100% - 28px) 100% no-repeat; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; appearance:none; width:36px; height:26px;
+    margin-top:-9px; border:0; border-radius:0; box-shadow:none;
+    background:radial-gradient(circle, var(--sc) 7.6px, transparent 8.2px); }
+  .row input[type=range] { flex:1; min-width:120px; --sc:var(--acc); height:26px; margin:2px -8px; }
+  .row.r input[type=range] { --sc:var(--r); }
+  .row.g input[type=range] { --sc:var(--g); }
+  .row.b input[type=range] { --sc:var(--b); }
   /* The other functions a port output can carry (five-channel boards and the
      custom presets): the track takes the colour of the channel it drives. */
-  .row.wt input[type=range]   { accent-color:#f5f5f5; }   /* white */
-  .row.am input[type=range]   { accent-color:#ffb000; }   /* amber */
-  .row.lime input[type=range] { accent-color:#b6ff3a; }
-  .row.mag input[type=range]  { accent-color:#ff3ad4; }
-  .row.ir input[type=range]   { accent-color:#c0392b; }
+  .row.wt input[type=range]   { --sc:#f5f5f5; }   /* white */
+  .row.am input[type=range]   { --sc:#ffb000; }   /* amber */
+  .row.lime input[type=range] { --sc:#b6ff3a; }
+  .row.mag input[type=range]  { --sc:#ff3ad4; }
+  .row.ir input[type=range]   { --sc:#c0392b; }
   .row.wt label, .row.am label, .row.lime label, .row.mag label, .row.ir label { color:var(--text); }
-  .row.w input[type=range] { accent-color:#f5f5f5; }   /* dim + speed: white */
+  .row.w input[type=range] { --sc:#f5f5f5; }   /* dim + speed: white */
   /* Function colours stand alone (user, chore 41: "c/w, ww all blue" — they
      used to need .r / .g on the same row, which the rebuilt rows do not carry). */
-  .row.ww input[type=range] { accent-color:#ffc477; }  /* warm white: amber */
-  .row.uv input[type=range] { accent-color:#b16aff; }  /* Dim level / UV: purple */
+  .row.ww input[type=range] { --sc:#ffc477; }  /* warm white: amber */
+  .row.uv input[type=range] { --sc:#b16aff; }  /* Dim level / UV: purple */
   .row.uv label { color:var(--text); }
-  .row.cw input[type=range] { accent-color:#cfe8ff; }  /* cool white: ice   */
+  .row.cw input[type=range] { --sc:#cfe8ff; }  /* cool white: ice   */
   .row.ww label, .row.cw label { color:var(--text); }
   .row .val { width:38px; text-align:right; font-variant-numeric:tabular-nums;
               color:var(--dim); font-size:12.5px; }
@@ -468,22 +511,22 @@
   .wbhead { display:flex; justify-content:space-between; align-items:baseline;
             font-size:13px; color:var(--dim); }
   .wbhead b { color:var(--text); font-size:16px; font-variant-numeric:tabular-nums; }
-  .wbrow input[type=range] { width:100%; height:30px; accent-color:var(--acc); margin:2px 0 6px; }
-  .wbrow.r input[type=range] { accent-color:var(--r); }
-  .wbrow.g input[type=range] { accent-color:var(--g); }
-  .wbrow.b input[type=range] { accent-color:var(--b); }
-  .wbrow.ww input[type=range] { accent-color:#ffb454; }
-  .wbrow.cw input[type=range] { accent-color:#bfe3ff; }
-  .wbrow.uv input[type=range] { accent-color:#b16aff; }
+  .wbrow input[type=range] { width:calc(100% + 20px); height:30px; --sc:var(--acc); margin:2px -10px 6px; }
+  .wbrow.r input[type=range] { --sc:var(--r); }
+  .wbrow.g input[type=range] { --sc:var(--g); }
+  .wbrow.b input[type=range] { --sc:var(--b); }
+  .wbrow.ww input[type=range] { --sc:#ffb454; }
+  .wbrow.cw input[type=range] { --sc:#bfe3ff; }
+  .wbrow.uv input[type=range] { --sc:#b16aff; }
   /* Compact white balance (user, 2026-10-01: "bunched up", up to five colours
      per port): one line per colour — label, slider, value box. The Preview
      line sets how bright the port shows while adjusting. */
   .wbline { display:flex; align-items:center; gap:10px; margin-top:8px; }
   .wbline label { width:52px; flex-shrink:0; font-size:12.5px; color:var(--dim); }
-  .wbline input[type=range] { flex:1; min-width:0; height:26px; margin:0; accent-color:var(--acc); }
-  .wbline.r input[type=range] { accent-color:var(--r); }   .wbline.g input[type=range] { accent-color:var(--g); }
-  .wbline.b input[type=range] { accent-color:var(--b); }   .wbline.ww input[type=range] { accent-color:#ffb454; }
-  .wbline.cw input[type=range] { accent-color:#bfe3ff; }   .wbline.uv input[type=range] { accent-color:#b16aff; }
+  .wbline input[type=range] { flex:1; min-width:0; height:26px; margin:0 -10px; --sc:var(--acc); }
+  .wbline.r input[type=range] { --sc:var(--r); }   .wbline.g input[type=range] { --sc:var(--g); }
+  .wbline.b input[type=range] { --sc:var(--b); }   .wbline.ww input[type=range] { --sc:#ffb454; }
+  .wbline.cw input[type=range] { --sc:#bfe3ff; }   .wbline.uv input[type=range] { --sc:#b16aff; }
   /* Patch sheet Apply flow (2026-11-17): mode centred, a stem splitting to two arrows, one per
      target button (their centres sit at a quarter and three quarters of the row). */
   /* Three columns, the outer two equal: the select itself sits dead centre over the stem. */
@@ -504,8 +547,8 @@
   .fanbtns { gap:10px; }
   .flowbtn { flex:1; padding:8px 10px; white-space:nowrap; }
   .flowbtn:not(:disabled) { border-color:var(--acc); color:var(--acc); }
-  .wbline.wt input[type=range] { accent-color:#f5f5f5; }   .wbline.am input[type=range] { accent-color:#ffb000; }   /* five-output: white, amber */
-  .wbline.pv input[type=range] { accent-color:#f5f5f5; }
+  .wbline.wt input[type=range] { --sc:#f5f5f5; }   .wbline.am input[type=range] { --sc:#ffb000; }   /* five-output: white, amber */
+  .wbline.pv input[type=range] { --sc:#f5f5f5; }
   .wbline .wbnum { width:60px; flex-shrink:0; text-align:right; font-size:14px; font-variant-numeric:tabular-nums;
                    background:var(--card2); color:var(--text); border:1px solid var(--line); border-radius:7px;
                    padding:5px 6px; box-sizing:border-box; }
@@ -568,6 +611,15 @@
     body.one[data-tab="control"] #ports .rows { gap:6px; }
     body.one[data-tab="control"] #ports .chrows { gap:5px; }
   }
+  /* Rows closed up by a few pixels each, the wheels keeping their size: a fourth colour (RGBW) then fits a
+     phone with a notch, and on the smallest phones a fifth keeps the encoders clear of the nav (fitOne,
+     fitCards; Zone and 4 Port / 8 Port alike). */
+  body.snug[data-tab="control"] #ports .rows { gap:6px; }
+  body.snug[data-tab="control"] #ports .chrows { gap:3px; }
+  body.snug[data-tab="control"] #ports .chrows input[type=range] { margin-top:0; margin-bottom:0; }
+  /* A fitted page that does fit is locked: no pan, no bounce under a thumb reaching for a fader (Jonathan
+     2026-12-17: "it should just be solid"). If it cannot fit, it scrolls as before. */
+  html.fitCtl:has(body.one[data-tab="control"]), html.fitCol:has(body[data-tab="colour"]) { overflow:hidden; }
   .dash button { flex:1; min-width:0; padding:11px 6px; font-size:13.5px; line-height:1.2;
                  white-space:nowrap; border-radius:10px; }
   .dash button.glow { border-color:var(--acc); color:var(--acc);
@@ -647,6 +699,12 @@
   .sigbars.q1 i:nth-child(-n+1) { background:var(--bad); }
   .sigbars.q2 i:nth-child(-n+2) { background:var(--warn); }
   .sig.on svg { stroke:var(--acc); }
+  /* It opens the connection sheet, so it is drawn as the button it is (user 2026-12-18: "needs to be obvious
+     that it is a button"): the app's button frame, full height, a small arrow. */
+  header #sigWrap { height:40px; padding:0 10px; gap:7px; }
+  header #sigWrap.hidden { display:none; }
+  .sig .chev, .sig.on .chev { width:11px; height:11px; stroke:var(--text); stroke-width:2.2; }
+  @media (max-width:375px){ header #sigWrap { padding:0 6px; gap:5px; } }   /* a 16-letter name fits whole at 360 */
   /* Test sequences outrank EVERY source — live DMX included — so this banner
      takes precedence over .dmxwarn (showing both would be contradictory) and
      carries its own stop button: the outputs are overridden from the Control
@@ -1021,6 +1079,7 @@
     transition:box-shadow .3s, background .3s, color .3s; }
   .row.fxtrim{ opacity:.38; transition:opacity .25s; }
   .row.fxtrim input[type=range]{ pointer-events:none; }
+  .chrows .row input[type=range]:disabled{ --sc:#8b98a5; }
   .spark{ display:block; width:100%; height:34px; margin-top:6px; }
   @media (prefers-reduced-motion: reduce){
     .tab, .card.faulted, .card.shake, .card.sweep::after, .pbar.indet i{ animation:none !important; }
@@ -1054,10 +1113,11 @@
     <h1 id="title">JMB Lighting</h1>
     <span id="hdrId" class="hdrId hidden"></span>
   </div>
-  <span id="sigWrap" class="sig hidden" title="">
+  <button type="button" id="sigWrap" class="sig hidden" title="" aria-label="Bluetooth connection" aria-haspopup="dialog">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 7.5 17.5 16.5 12 22V2l5.5 5.5L6.5 16.5"/></svg>
     <span class="sigbars" id="sigBars"><i></i><i></i><i></i><i></i></span>
-  </span>
+    <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg>
+  </button>
   <button id="btnConnect" class="primary">Connect</button>
 </header>
 
@@ -1119,7 +1179,7 @@
     <div id="helloMsg">
     <b>Not connected</b>
     <div class="mini">Tap your model, then pick your controller from the list.
-    Chrome/Edge only — on iPhone use the Bluefy browser. Bluetooth on.</div>
+    <span id="helloWeb">Chrome/Edge only — on iPhone use the Bluefy browser.</span> Bluetooth on.</div>
     </div>
     <div id="unitPick">
       <!-- The three wordmarks, not the written names (user, 2026-12-03: "4our" only reads as the logo) -->
@@ -1729,7 +1789,7 @@
   </div>
 </div></div>
 
-<!-- Connection sheet: tapping the Bluetooth mark in the header (user, 2026-09-14).
+<!-- Connection sheet: the Bluetooth button in the header (user, 2026-09-14; drawn as a button 2026-12-18).
      Which unit this is, how strong the link is, and the ways out of it. -->
 <div id="btOv" class="hidden"><div class="box">
   <b id="btTitle"></b>
@@ -1737,7 +1797,6 @@
   <button id="btIdent">Flash to find</button>
   <button id="btSwitch">Connect to another controller</button>
   <button id="btDisc" class="danger">Disconnect</button>
-  <button id="btDemoExit" class="danger hidden">Exit demo</button>
   <button id="btClose">Close</button>
 </div></div>
 
@@ -1962,6 +2021,16 @@ function swatchRGB(pe, r, g, b){          // r,g,b in 0-100
 // .3 boards' white and amber; commands P<n>.WH= / .AM= and the same state
 // keys, five-channel firmware). A row = {key, label, cls}.
 const CH_KEYS=["R","G","B","WH","AM"];
+// The app draws its own sliders (the CSS at input[type=range]); this keeps the coloured part level with the knob,
+// whether a finger or the code moved it: every `slider.value=` in the app passes through here.
+const RNG_VAL=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value");
+function rngPaint(el){
+  const lo=+el.min||0, hi=el.max===""?100:+el.max, v=hi>lo?((RNG_VAL.get.call(el)-lo)/(hi-lo)).toFixed(4):"0";
+  if(el.style.getPropertyValue("--sv")!==v) el.style.setProperty("--sv",v);
+}
+Object.defineProperty(HTMLInputElement.prototype,"value",{...RNG_VAL,
+  set(v){ RNG_VAL.set.call(this,v); if(this.type==="range") rngPaint(this); }});
+document.addEventListener("input",e=>{ if(e.target.type==="range") rngPaint(e.target); },true);
 const ROLE_CLS=["","r","g","b","cw","ww","am","lime","mag","uv","ir"];   // by ROLE_NAMES index
 const ROLE_RGB=[[0,0,0],[255,0,0],[0,255,0],[0,0,255],[201,226,255],[255,180,107],[255,176,0],[182,255,58],[255,58,212],[177,106,255],[120,0,0]];
 function portRows(m){
@@ -1984,10 +2053,13 @@ function paintRows(p,m){
   if(box.dataset.sig===sig) return;
   box.dataset.sig=sig;
   box.innerHTML=rows.map(r=>`<div class="row ch ${r.cls}" id="row${r.key}${p}"><label id="l${r.key}${p}">${r.label}</label>`+
-    `<input type="range" id="${r.key.toLowerCase()}${p}" data-key="${r.key}" min="0" max="100" value="${m[r.key]??0}">`+
+    `<input type="range" id="${r.key.toLowerCase()}${p}" data-key="${r.key}" min="0" max="100" value="${m[r.key]??0}" style="--sv:${(+m[r.key]||0)/100}">`+
     `<span class="val" id="v${r.key}${p}">${m[r.key]??0}</span></div>`).join("");
 }
-// Swatch = the additive mix of what each shown output carries at its level.
+// Swatch = the additive mix of what each shown output carries at its level. A mix brighter than the screen is
+// scaled down whole: cutting each colour off at 255 turned every RGBW look with White up plain white (Jonathan
+// 2026-12-17: "the port colour next to port 1 doesn't show its current colour").
+const mixFit=a=>{ const k=255/Math.max(255,...a); return a.map(v=>Math.round(v*k)); };
 function swatchMix(m,lv){
   const pe=m.PE??0;
   if(pe<=6||pe===17) return swatchRGB(pe, lv.R??0, lv.G??0, lv.B??0);
@@ -1995,11 +2067,11 @@ function swatchMix(m,lv){
   const add=(rgb,v)=>{ const k=Math.max(0,Math.min(100,+v||0))/100; acc=acc.map((a,i)=>a+rgb[i]*k); };
   if(isCustPe(pe)){ const c=cpdOf(pe-12);
     if(c){ c.out.forEach((o,i)=>{ if(o.role) add(ROLE_RGB[o.role], lv[CH_KEYS[i]]); });
-      return acc.map(v=>Math.min(255,Math.round(v))); } }
+      return mixFit(acc); } }
   add(ROLE_RGB[1],lv.R); add(ROLE_RGB[2],lv.G); add(ROLE_RGB[3],lv.B);
   if(pe===7||pe===8||pe===11||pe===9||pe===10||pe===12) add([255,255,255],lv.WH);
   if(pe===9||pe===10||pe===12) add(ROLE_RGB[6],lv.AM);
-  return acc.map(v=>Math.min(255,Math.round(v)));
+  return mixFit(acc);
 }
 // Channels per personality (index = PE). The whole footprint must fit the
 // universe, so the last legal start address is 513 - footprint (10ch → 503).
@@ -2070,7 +2142,7 @@ const FAULTS = [[0x01,"OCP"],[0x02,"TEMP"],[0x04,"TEMP B"],[0x08,"SHORT"],
 let dev=null, cmdChar=null, stateChar=null, authed=false, authTimer=null;
 // Bump on every deploy — shown in Setup, the fastest way to spot a stale
 // cached copy on a phone.
-const APP_VER="2026-12-17a.logofly";
+const APP_VER="2026-12-18d.btbutton";
 // Over-current ceiling in amps, from the controller's fitted-shunt key (SH):
 // 6.5 A on 10 mΩ boards (sense chain clips at 6.59 A), 6.75 A on 5 mΩ.
 function ocpCapA(){ return (typeof kv!=="undefined" && kv.SH==="5") ? 6.75 : 6.5; }
@@ -2083,15 +2155,23 @@ const ltKey=p=>"jmb_lt:"+((typeof devName==="function"&&devName())||"demo")+":"+
 function ltLoad(p){ try{ return JSON.parse(localStorage.getItem(ltKey(p))||"null")||{}; }catch(_){ return {}; } }
 function ltRead(p){ const n=id=>{ const e=$(id+p); const v=e?+e.value:NaN; return Number.isFinite(v)&&v>0?v:0; }; return {w:n("ltw"), l:n("ltl"), v:+(($("ltv"+p)||{}).value||24)}; }
 function ltSave(p){ try{ localStorage.setItem(ltKey(p),JSON.stringify(ltRead(p))); }catch(_){} }
-function ltNote(p,over){ const el=$("ltn"+p); if(!el) return; const {w,l,v}=ltRead(p);
-  if(!(w&&l)){ el.textContent=""; return; }
-  const draw=w*l/v; el.textContent=over?`needs ${draw.toFixed(2)} A, over the ${ocpCapA()} A an output gives`:`draws ${draw.toFixed(2)} A`;
-  el.style.color=over?"var(--warn)":"var(--dim)"; }
-function ltToLimit(p){ const {w,l,v}=ltRead(p); ltSave(p); if(!(w&&l)){ ltNote(p); return; }
-  const draw=w*l/v, cap=ocpCapA(), over=draw>cap, a=Math.max(0.25,Math.min(cap,Math.ceil(draw/0.25-1e-9)*0.25)), oc=$("ocp"+p);
-  if(oc){ oc.value=a; ltBusy=true; oc.dispatchEvent(new Event("change")); ltBusy=false; }
-  ltNote(p,over); }
-function ltFromLimit(p,a){ const {w,v}=ltRead(p); if(!w) return;
+// What the run draws, and the Limit that covers it (up to the next 0.25 A, never over what an output gives).
+function ltSum(p){ const {w,l,v}=ltRead(p); if(!(w&&l)) return null;
+  const draw=w*l/v, cap=ocpCapA(); return {v, draw, over:draw>cap+1e-9, a:Math.max(0.25,Math.min(cap,Math.ceil(draw/0.25-1e-9)*0.25))}; }
+// The arrow and the Limit box light while the Limit is the calculator's own answer; Min / Max light at that end.
+function ltNote(p){ const el=$("ltn"+p), f=$("ltf"+p), oc=$("ocp"+p), ot=$("ot"+p); if(!el||!f||!oc||!ot) return;
+  const r=ltSum(p), a=oc.value===""?NaN:+oc.value, t=ot.value===""?NaN:+ot.value, set=!!r && Math.abs(a-r.a)<0.005;
+  const txt=!r?"fills in the Limit":r.over?`needs ${r.draw.toFixed(2)} A, over the ${ocpCapA()} A an output gives`:`draws ${r.draw.toFixed(2)} A at ${r.v} V`;
+  if(el.textContent!==txt) el.textContent=txt;
+  f.classList.toggle("over",!!r&&r.over); f.classList.toggle("on",set&&!r.over); oc.classList.toggle("ltset",set&&!r.over);
+  for(const [id,on] of [["ocLo",a===0.25],["ocHi",a===ocpCapA()],["otLo",t===40],["otHi",t===90]]){ const x=$(id+p); if(x) x.classList.toggle("on",on); } }
+// A port whose calculator is untouched starts on the volts last chosen for this controller.
+const ltVKey=()=>ltKey("v");
+function ltVolts(){ try{ return localStorage.getItem(ltVKey())==="12"?12:24; }catch(_){ return 24; } }
+function ltToLimit(p){ ltSave(p); const r=ltSum(p), oc=$("ocp"+p);
+  if(r && oc){ oc.value=r.a; ltBusy=true; oc.dispatchEvent(new Event("change")); ltBusy=false; }
+  ltNote(p); }
+function ltFromLimit(p,a){ const {w,v}=ltRead(p); if(!w){ ltNote(p); return; }
   const l=Math.floor(a*v/w*10)/10, el=$("ltl"+p); if(el) el.value=l; ltSave(p); ltNote(p); }
 // ---------- support diagnostics (2026-09-29) ----------
 // What Setup → Support puts in its report: script errors, link events and the
@@ -2187,6 +2267,7 @@ const enc=new TextEncoder(), dec=new TextDecoder();
 const $=id=>document.getElementById(id);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 // busy = a connection is under way: the Demo row steps aside until it ends.
+if(window.JmbNativeBle) $("helloWeb").remove();     // inside the iPhone app no browser is needed
 const HELLO0=$("helloMsg").innerHTML;     // the connect screen's own words, put back by a cancel
 function hello(html,busy){ $("hello").classList.remove("hidden"); $("helloMsg").innerHTML=html;
   try{ backSync(); }catch(_){}             // the back guard follows a connect in progress (defined below)
@@ -2309,22 +2390,68 @@ function fitTo(els,min,max){
   const h=Math.max(min,Math.min(max,Math.round(cur-over)));
   if(Math.abs(h-cur)>=1) els.forEach(e=>e.style.height=h+"px");
 }
+// Fitted: hold the page still. Anything that makes it too tall again (a banner, the help notes) lets go.
+function fitLock(cls){
+  const fits=document.body.offsetHeight<=innerHeight;
+  if(fits && scrollY) scrollTo(0,0);
+  document.documentElement.classList.toggle(cls,fits);
+}
 function fitCols(){
   if(activeTabName()!=="colour") return;
   fitTo([...document.querySelectorAll("#colCols .colcol")],220,2000);
+  fitLock("fitCol");
+}
+// The wheels are one size whatever the port's mode (Jonathan 2026-12-17: "I'd rather the port get bigger than
+// squash the encoders. The encoder should stay the same size regardless of mode"). So they are sized as if the
+// card had three colour rows; this is what the card's rows add to that (less than 0 for one or two).
+function extraRows(card,k=3){
+  const b=card&&card.querySelector(".chrows"), n=b?b.children.length:0; if(!n) return 0;
+  const gap=parseFloat(getComputedStyle(b).rowGap)||0, row=(b.getBoundingClientRect().height-(n-1)*gap)/n;
+  return (n-k)*(row+gap);
+}
+// And the encoders are always on screen (Jonathan 2026-12-17: "As long as they're always on screen ... in that
+// tab ... on smaller phone screens"): never so big that, with the most colours a port can carry (five: RGBWA or
+// a custom personality), the row of encoders would run under the nav. Never below 100: Full and Out (44 each)
+// must still stack beside the dimmer; a phone too short even for that closes the rows up (snug) instead.
+const MAX_ROWS=5;
+const encLimit=()=>$("nav").getBoundingClientRect().top-8;
+const encLow=ws=>ws[0].closest(".wheels").getBoundingClientRect().bottom+scrollY>encLimit();   // at the top of the page
+function wheelSize(ws,card,fill){
+  const cur=ws[0].getBoundingClientRect().height, bot=ws[0].closest(".wheels").getBoundingClientRect().bottom+scrollY;
+  const five=cur+encLimit()-bot+Math.min(0,extraRows(card,MAX_ROWS));   // the size that just clears the nav with five rows
+  return Math.max(100,Math.min(320,Math.floor(Math.min(fill,five))));
+}
+// One-port Control: the wheels at that size; more colours than fit make the port taller and the page scrolls.
+// If closing the rows up a little is all it takes to fit, do that instead, so the page can stay locked. Worked
+// out again only when the window or the page around the wheels changes, so nothing flickers on a state line.
+let fitKey="";
+function fitOne(ws){
+  if(!ws.length) return;
+  const c=document.body.classList, tall=()=>document.body.offsetHeight>innerHeight;
+  const rest=()=>document.body.offsetHeight-ws[0].getBoundingClientRect().height;
+  const key=()=>innerHeight+"|"+Math.round(rest())+"|"+c.contains("snug")+"|"+ws[0].style.height;
+  if(key()!==fitKey){
+    c.remove("snug");
+    const h=wheelSize(ws,$("ports"),innerHeight-1-rest()+extraRows($("ports")));
+    ws.forEach(w=>w.style.height=h+"px");
+    const low=encLow(ws);
+    if(tall()||low){ c.add("snug"); if(tall() && !low) c.remove("snug"); }
+    fitKey=key();
+  }
+  fitLock("fitCtl");
 }
 function fitControl(){
   const ws=[...document.querySelectorAll("#ports .wheelbox")], one=ports.length===1;
   document.body.classList.toggle("one",one);
   if(activeTabName()!=="control") return;
   if(!one){ fitCards(ws); return; }      // 4 Port / 8 Port scroll their cards, one screen each
-  fitTo(ws,100,320);                     // 100: Full and Out (44 each) still stack beside the dimmer
+  fitOne(ws);
 }
 // 4 Port / 8 Port (user 2026-12-12: "on the four it's squashed ... cut off port two so you don't see it until
 // you scroll"): the wheels grow until a port card fills the room between the pinned rows and the nav, so
 // port 1 fills the screen and port 2 starts below it. One height for every card, taken from port 1, so the
-// wheels match down the list; never below the old 150 px (a short or sideways screen scrolls as before) and
-// at most 320 (a tablet shows more than one card). Measured, never assumed: the nav, the pinned dashboard
+// wheels match down the list; never below 100 px, the Zone's own floor, so both units match on one phone, and
+// at most 320 (a tablet shows more than one card), and never so big that five colours push them under the nav. Measured, never assumed: the nav, the pinned dashboard
 // (only pinned on a window 560 px or taller; else the pills are the last pinned row) and the card's margin.
 function fitCards(ws){
   const card=document.querySelector("#ports .pcard"), nav=$("nav");
@@ -2334,9 +2461,11 @@ function fitCards(ws){
   if(!pin) return;
   const room=nav.getBoundingClientRect().top - 8 - pin.getBoundingClientRect().bottom
              - parseFloat(getComputedStyle(card).marginTop||"0");
+  const c=document.body.classList; c.remove("snug");
   const cur=ws[0].getBoundingClientRect().height;
-  const h=Math.max(150,Math.min(320,Math.round(cur + room - card.getBoundingClientRect().height)));
+  const h=wheelSize(ws,card,cur + room - card.getBoundingClientRect().height + extraRows(card));   // as if port 1 had three colours
   if(Math.abs(h-cur)>=1) ws.forEach(w=>w.style.height=h+"px");
+  if(encLow(ws)) c.add("snug");
 }
 addEventListener("resize",()=>{ fitCols(); fitControl(); });
 document.querySelectorAll("#nav button").forEach(btn=>{
@@ -2494,10 +2623,13 @@ async function connect(ports){
       if(connAbort){ hello(HELLO0); return; }              // cancelled by back: no error card
       diagPush("ev","connect failed: "+(e&&e.message||e));
       hello("<b>Couldn't reach the controller.</b>"+
-        "<div class='mini'>("+(e&&e.message||e)+")<br>Android may hold a stale "+
-        "Bluetooth cache after a firmware update — toggle the phone's Bluetooth "+
-        "OFF/ON and retry. Still stuck? Connect once with nRF Connect, "+
-        "disconnect, and retry here.</div>");
+        "<div class='mini'>("+esc(e&&e.message||e)+")<br>"+(NBLE()
+        ? "Check the controller is on and close by, then tap your model again. Still stuck? "+
+          "Turn the phone's Bluetooth off and on."
+        : "Android may hold a stale "+
+          "Bluetooth cache after a firmware update — toggle the phone's Bluetooth "+
+          "OFF/ON and retry. Still stuck? Connect once with nRF Connect, "+
+          "disconnect, and retry here.")+"</div>");
       return;
     }
     if(connAbort){ userDisc=true; connDrop(); hello(HELLO0); return; }
@@ -2579,8 +2711,11 @@ async function onDisconnected(){
     hello(connAbort ? HELLO0      // a connect cancelled by back: just the connect screen again
           : pinTimeout ? "<b>Not unlocked within a minute.</b><div class='mini'>The controller let the link go. Tap your model to try again."
                          +(pinMiss>=2?" After five wrong PINs it ignores every PIN for 30 s, up to 5 minutes.":"")+"</div>"
+          : NBLE()&&NBLE().off ? "<b>Bluetooth is off.</b><div class='mini'>Turn it on in the phone's Settings: the app rejoins by itself.</div>"
           : "<b>Disconnected.</b><div class='mini'>Tap your model to rejoin.</div>");
     $("ports").innerHTML=""; $("portInfo").innerHTML=""; ports.length=0; prunePortCards();
+    // Bluetooth back on: rejoin the same controller, unless Disconnect, a model or Demo was tapped meanwhile (2026-12-18)
+    if(NBLE()&&NBLE().off&&!userDisc) NBLE().onRadioBack=()=>{ if(!busy && !userDisc && !bleConnected() && !(typeof demoOn!=="undefined"&&demoOn)) onDisconnected(); };
   }finally{ busy=false; }
 }
 // SERIALIZED write queue (agent review): Android allows ONE in-flight GATT
@@ -2807,7 +2942,7 @@ function resetUnitState(full){
 }
 function sendRaw(s){
   diagCmd(s);
-  if(demoOn && !cmdChar && !NBLE()){ demoCmd(s); return wq; }
+  if(demoOn && !cmdChar && !(NBLE()&&NBLE().connected)){ demoCmd(s); return wq; }   // the iPhone app's demo too (App Review has only that)
   if(NBLE()){
     if(!NBLE().connected) return wq;
     wq=wq.then(()=>NBLE().write(s).catch(()=>{}));
@@ -3445,6 +3580,7 @@ function renderControl(){
     { const oc=$("ocp"+p), rr=$("ocpr"+p), cap=ocpCapA();
       if(oc && oc.max!==String(cap)){ oc.max=String(cap); if(rr) rr.innerHTML=`0.25&nbsp;&ndash;&nbsp;${cap}&nbsp;A`; } }
     setIf(p,"OT",  el=>el.value=m.OT??80);
+    ltNote(p);
     setIf(p,"CRV", el=>el.value=m.CV??0);
     for(const c of CH_KEYS){                 // only the rows the personality shows exist
       setIf(p,c,el=>{ el.value=m[c]??0; $("v"+c+p).textContent=m[c]??0; });
@@ -3645,25 +3781,32 @@ function buildCard(p){
         </div>
         <div class="mini" id="outN${p}">Ports copies the curve, PWM, white balance and Kelvin calibration to every other port here; Universe to every Remote unit down the line too. Untick any to keep.</div>
       </div>
-      <div class="psheet rows" id="psProt${p}" data-title="Port ${p} · Protection">
-        <!-- Load calculator (user, 2026-11-11): tape W/m × length ÷ volts = the draw, which sets the Limit;
-             a typed Limit gives the longest run it covers. Kept on this phone, per controller and port. -->
-        <div class="row"><label>Tape</label>
-          <input type="number" id="ltw${p}" min="0.5" max="100" step="0.1" placeholder="14.4">
-          <span class="unit">W/m</span>
-          <select id="ltv${p}" style="width:78px;margin-left:8px"><option value="24">24 V</option><option value="12">12 V</option></select></div>
-        <div class="row"><label>Length</label>
-          <input type="number" id="ltl${p}" min="0.1" max="200" step="0.1" placeholder="5">
-          <span class="unit">m</span>
-          <span class="mini" id="ltn${p}" style="margin:0 0 0 8px;color:var(--dim)"></span></div>
+      <div class="psheet rows prot" id="psProt${p}" data-title="Port ${p} · Protection">
+        <!-- Limit calculator (user, 2026-11-11; its own box 2026-12-18: "very clear. This is for calculation only, not a
+             setting in the controller"): tape W/m × length ÷ volts = the draw, which sets the Limit; a typed Limit gives
+             the longest run it covers. Kept on this phone, per controller and port. The line under its title is no .mini:
+             it must show with the helper off too. -->
+        <div class="ltbox">
+          <div class="row lth"><b>Limit calculator</b>
+            <select id="ltv${p}" aria-label="Supply voltage, for the calculation only"><option value="24">24 V</option><option value="12">12 V</option></select></div>
+          <div class="ltc">Calculation only, not a setting in the controller</div>
+          <div class="row"><label>Tape</label>
+            <input type="number" id="ltw${p}" min="0.5" max="100" step="0.1" placeholder="14.4">
+            <span class="unit">W/m</span></div>
+          <div class="row"><label>Length</label>
+            <input type="number" id="ltl${p}" min="0.1" max="200" step="0.1" placeholder="5">
+            <span class="unit">m</span></div>
+        </div>
+        <div class="ltflow" id="ltf${p}"><svg height="28" viewBox="0 0 82 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M41 2v22M34 17l7 7 7-7"/></svg><span id="ltn${p}">fills in the Limit</span></div>
         <div class="row"><label>Limit</label>
           <input type="number" id="ocp${p}" min="0.25" max="6.75" step="0.25">
           <span class="unit">A</span>
-          <span class="mini" id="ocpr${p}" data-help style="margin:0 0 0 8px;color:var(--dim)">0.25&nbsp;&ndash;&nbsp;6.75&nbsp;A</span></div>
+          <button type="button" class="snapb mmx lo" id="ocLo${p}">Min</button><button type="button" class="snapb mmx" id="ocHi${p}">Max</button></div>
         <div class="row"><label>Trip</label>
           <input type="number" id="ot${p}" min="40" max="90" step="5">
           <span class="unit">°C</span>
-          <span class="mini" data-help style="margin:0 0 0 8px;color:var(--dim)">40&nbsp;&ndash;&nbsp;90&nbsp;&deg;C</span></div>
+          <button type="button" class="snapb mmx lo" id="otLo${p}">Min</button><button type="button" class="snapb mmx" id="otHi${p}">Max</button></div>
+        <div class="mini">Press and hold Min or Max to set it: Limit <span id="ocpr${p}">0.25&nbsp;&ndash;&nbsp;6.75&nbsp;A</span>, Trip 40&nbsp;&ndash;&nbsp;90&nbsp;&deg;C.</div>
         <div class="row">
           <button class="danger hidden" id="clrf${p}">Clear fault &amp; re-enable</button>
           <span class="mini" id="nof${p}" style="margin:0;color:var(--ok);font-weight:600">&#10003; No faults</span>
@@ -3708,7 +3851,8 @@ function buildCard(p){
     if(!ltBusy) ltFromLimit(p,a);
   });
   // Load calculator: any of tape, volts or length sets the Limit; the values stay on this phone.
-  { const lt=ltLoad(p); if(lt.w) d.querySelector("#ltw"+p).value=lt.w; if(lt.l) d.querySelector("#ltl"+p).value=lt.l; if(lt.v) d.querySelector("#ltv"+p).value=lt.v;
+  { const lt=ltLoad(p); if(lt.w) d.querySelector("#ltw"+p).value=lt.w; if(lt.l) d.querySelector("#ltl"+p).value=lt.l; d.querySelector("#ltv"+p).value=lt.v||ltVolts();
+    d.querySelector("#ltv"+p).addEventListener("change",e=>{ try{ localStorage.setItem(ltVKey(),e.target.value); }catch(_){} });
     for(const id of ["ltw","ltl","ltv"]) d.querySelector("#"+id+p).addEventListener("change",()=>ltToLimit(p));
     setTimeout(()=>ltNote(p),0); }
   d.querySelector("#ot"+p).addEventListener("change",e=>{
@@ -3719,8 +3863,13 @@ function buildCard(p){
     // (fw review 2026-12-06 M3).
     let t=Math.max(40,Math.min(90,v));
     t=Math.round(t/5)*5; e.target.value=t;
-    touch("OT"); send(`P${p}.OT=${t}`);
+    touch("OT"); send(`P${p}.OT=${t}`); ltNote(p);
   });
+  // Min / Max: the end of the range, on a hold (user 2026-12-18: "a long press just to be sure"); a tap says so.
+  for(const [id,box,word,val,unit] of [["ocLo","ocp","Min",()=>0.25,"A"],["ocHi","ocp","Max",ocpCapA,"A"],["otLo","ot","Min",()=>40,"°C"],["otHi","ot","Max",()=>90,"°C"]])
+    holdBtn(d.querySelector("#"+id+p), ()=>{ const el=$(box+p); if(!el) return; el.value=val();
+        ltBusy=true; el.dispatchEvent(new Event("change")); ltBusy=false; ltNote(p); },   // the tape's own Length stays as typed
+      ()=>toast(`Hold ${word} to set ${val()} ${unit}`,1800));
   d.querySelector("#crv"+p).addEventListener("change",e=>{
     touch("CRV"); if(ports[p-1]) ports[p-1].CV=+e.target.value;
     send(`P${p}.CURVE=${+e.target.value}`);
@@ -4561,7 +4710,20 @@ function pushColour(cid){
       sendThrottled(p+".DIM",`P${p}.DIM=${col.dim}`);
     });
   }
+  colWhiteOut(list);
   paintCols();
+}
+// A colour picked here is the whole colour: the port's White and Amber go to 0 (Jonathan 2026-12-17: "no matter
+// what color I choose, however saturated, the white value stays at full"). Sent only while one is still up, so a
+// drag adds no traffic; White can go back up on Control afterwards. An output a custom preset gives to red, green
+// or blue is left alone.
+function colWhiteOut(list){
+  const up={WH:[],AM:[]}, now=Date.now();
+  for(const p of list){ const m=ports[p-1]||{};
+    for(const r of portRows(m)) if(up[r.key] && !/^[rgb]$/.test(r.cls) && (+m[r.key]||0)>0 && now-(hot[p+"."+r.key]||0)>1500) up[r.key].push(p); }
+  for(const k of ["WH","AM"]){ const l=up[k]; if(!l.length) continue;
+    l.forEach(p=>{ hot[p+"."+k]=now; ports[p-1][k]=0; });
+    if(l.length>1 && l.length===ports.length) send(`ALL.${k}=0`); else l.forEach(p=>send(`P${p}.${k}=0`)); }
 }
 // Seed the picker from what the target port is actually set to. The port's
 // slider LEVELS carry brightness inside the RGB — fold that into the Dim
@@ -5367,7 +5529,7 @@ function fxTick(now){
     // RGBW / RGBWA ports: the white output adds the white already in the mix,
     // min(r, g, b); amber stays dark (main.cpp, decision 2026-10-02 (b)).
     const pe=mm.PE??0, wh=(pe>=7&&pe<=12)?Math.min(r,g,b):0;
-    const [cr,cg,cb]=swatchRGB(pe,(r+wh)*100,(g+wh)*100,(b+wh)*100).map(v=>Math.min(255,v));
+    const [cr,cg,cb]=mixFit(swatchRGB(pe,(r+wh)*100,(g+wh)*100,(b+wh)*100));
     swOwned[p]="fx";
     sw.style.background=`rgb(${cr|0},${cg|0},${cb|0})`;
     const lum=cr+cg+cb;
@@ -6456,8 +6618,8 @@ function renderPinNotice(){
 function renderLink(){
   const wrap=$("sigWrap"), bars=$("sigBars");
   if(!wrap||!bars) return;
-  const connected = bleConnected() || demoOn;
-  if(!connected){ wrap.classList.add("hidden"); return; }
+  // Not in demo mode or a plan: nothing is connected there, and Exit is the way out (user 2026-12-18).
+  if(demoOn || !bleConnected()){ wrap.classList.add("hidden"); return; }
   wrap.classList.remove("hidden");
   const raw = kv.BRS!=null ? +kv.BRS : null;
   if(raw==null || raw===0){                 // connected, no reading yet
@@ -6615,6 +6777,18 @@ function applyTempo(bpm){
     (bpm === FX_BASE_BPM ? " (the designed tempo)" : "");
 }
 let tapTimes = [];
+// Every press of Tap flashes, so a quick run of taps is seen to land (Jonathan on the iPhone, 2026-12-18: "tempo
+// button needs a tapped state to flash up to confirm press"): the app's blue edge, writing and glow, gone before
+// the next beat. On the press, not the release. Drawn even for a tap too short for :active to show.
+$("fxTap").addEventListener("pointerdown", e => {
+  const b=e.currentTarget; if(!b.animate) return;
+  b.getAnimations().forEach(a => { if(a.id==="tap") a.cancel(); });
+  b.animate([{ borderColor:"#4da3ff", color:"#4da3ff", backgroundColor:"#23405f", boxShadow:"0 0 14px rgba(77,163,255,.75)" },
+             { borderColor:"#4da3ff", color:"#4da3ff", backgroundColor:"#23405f", boxShadow:"0 0 14px rgba(77,163,255,.75)", offset:.3 },
+             {}], { duration:240, easing:"ease-out" }).id="tap";
+});
+// iPhone: WebKit only shows a button's pressed look (button:active) when the page listens for touches.
+document.addEventListener("touchstart", ()=>{}, { passive:true });
 $("fxTap").onclick = () => {
   // A unit with the beat clock (TAPV=1) times the taps itself: one TAP per
   // press, and every tap is a downbeat. The preview's clock follows the same
@@ -6904,6 +7078,15 @@ function settingsData(){
   if("CPD1" in kv) data.cpd=[1,2,3,4].map(k=>cpdOf(k)?kv["CPD"+k]:null);   // the four custom presets, as sent
   return data;
 }
+// Every file the app saves goes through here. A browser downloads it; the iPhone app has no downloads, so
+// its share sheet opens (Save to Files, AirDrop, Mail). False = the sheet was closed without saving.
+async function saveFile(blob,name){
+  if(NBLE() && NBLE().saveFile) return await NBLE().saveFile(blob,name);
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download=name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  return true;
+}
 $("btnExport").onclick=async()=>{
   const ctlSc = scCtl() ? await scFetchAll($("impStatus")) : null;   // the controller's scenes, read back
   const data=settingsData();
@@ -6911,26 +7094,31 @@ $("btnExport").onclick=async()=>{
   // octet-stream (not application/json) so the browser keeps the .jmb name as-is
   // instead of appending ".json" → the file was saving as "...jmb.json".
   const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/octet-stream"});
-  const a=document.createElement("a");
-  a.href=URL.createObjectURL(blob);
+  let name;
   {
     const n=+(kv.VAR ?? kv.PORTS ?? 0);
     const prod=n===1?"zone":n===8?"eight":"four";   // file names spell the model out (no "4our" written, 2026-12-03)
     // Local date + HHMM so same-day exports stay distinct and sort in order.
     const d=new Date(), p2=x=>String(x).padStart(2,"0");
     const ds=`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}`;
-    a.download=`jmbset-${prod}-${ds}.jmb`;
+    name=`jmbset-${prod}-${ds}.jmb`;
   }
-  a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
-  $("impStatus").textContent="Exported "+a.download;
+  try{ $("impStatus").textContent=await saveFile(blob,name) ? "Exported "+name : "Not exported"; }
+  catch(e){ $("impStatus").textContent="Couldn't export: "+(e&&e.message||e); }
 };
+// iPhone (Jonathan 2026-12-18, "the file is greyed out and cant be selected"): its picker drops an ending it does not
+// know (.jmb, .jmbrig) and greys every file but .json. "application/octet-stream" is its word for any file, and unlike
+// an empty accept it goes straight to Files, with no photo or camera choice. What is inside the file decides, below.
+if(NBLE() || /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints>1))
+  ["impFile","plFile"].forEach(id=>{ $(id).accept="application/octet-stream"; });
+// Any file can be picked there, so one far too big to be ours (a film) is turned away unread.
+const pickedText=f=>f.size>4e6 ? Promise.reject(new Error("too big")) : f.text();
 $("btnImport").onclick=()=>$("impFile").click();
 $("impFile").addEventListener("change",async ev=>{
   const f=ev.target.files[0]; ev.target.value="";
   if(!f) return;
   let data;
-  try{ data=JSON.parse(await f.text()); }
+  try{ data=JSON.parse(await pickedText(f)); if(!data) throw 0; }
   catch(e){ $("impStatus").textContent="Not a valid settings file."; return; }
   if(data.app!=="jmb-zone"||!Array.isArray(data.ports)){
     $("impStatus").textContent="Not a JMB Lighting settings file."; return; }
@@ -6957,7 +7145,9 @@ $("impFile").addEventListener("change",async ev=>{
     if(scCtl()){                            // the file's scenes replace the controller's
       for(let i=ctlScenes.length;i>=1;i--) send(`SCDEL=${i}`);
       ctlScenes=[]; await sleep(300);
-      await scPutAll(list,$("impStatus"));
+      const was=$("impStatus").textContent, sent=await scPutAll(list,$("impStatus"));
+      // it used to stop at "Sending scenes ... 4/4…", as if still going, and lost the Mode note (2026-12-18)
+      $("impStatus").textContent=was+` · ${sent} scene${sent===1?"":"s"} sent`+(sent<list.length?` of ${list.length}: the controller is full`:"");
     }else saveScenes(list);
     renderScenes();
   }
@@ -7128,7 +7318,7 @@ function renderOta(){
     setOtaMsg("New firmware confirmed and running normally.");
     return;
   }
-  setOtaState(!ok ? "connect first" : otaManifest ? "ready" : "no firmware published");
+  setOtaState(!ok ? "connect first" : otaManifest ? "ready" : navigator.onLine===false ? "offline" : "couldn't check");   // was "no firmware published" beside an offline note (2026-12-18)
 }
 function otaStatHandler(e){
   const msg=new TextDecoder().decode(e.target.value).trim();
@@ -7564,18 +7754,13 @@ function exitDemo(){
   clearInterval(demoFlkTimer); demoOn=false;
   location.reload();
 }
-// ---------- Connection sheet (tap the Bluetooth mark in the header) ----------
+// ---------- Connection sheet (the Bluetooth button in the header; never in demo mode) ----------
 function openBtSheet(){
   const n=+(kv.VAR??kv.PORTS??0), cn=hexDec(kv.CN);
   const raw=kv.BRS!=null?+kv.BRS:null;
   const word=raw==null||raw===0?"measuring":raw>-60?"excellent":raw>-70?"good":raw>-80?"fair":"weak";
-  $("btTitle").textContent=demoOn?"Demo controller":(cn||devName()||"Controller");
-  $("btMsg").textContent=demoOn
-    ? `Example data — nothing you do here reaches a controller.`
-    : `${devName()||"—"}${n?` · ${n}-port`:""}\nSignal ${word}${raw?` (${raw} dBm)`:""}${kv.FW?` · firmware ${kv.FW}`:""}`;
-  $("btIdent").classList.toggle("hidden",demoOn);
-  $("btDisc").classList.toggle("hidden",demoOn);
-  $("btDemoExit").classList.toggle("hidden",!demoOn);
+  $("btTitle").textContent=cn||devName()||"Controller";
+  $("btMsg").textContent=`${devName()||"—"}${n?` · ${n}-port`:""}\nSignal ${word}${raw?` (${raw} dBm)`:""}${kv.FW?` · firmware ${kv.FW}`:""}`;
   $("btOv").classList.remove("hidden");
 }
 function closeBtSheet(){ $("btOv").classList.add("hidden"); }
@@ -7584,10 +7769,8 @@ $("btClose").onclick=closeBtSheet;
 $("btOv").onclick=e=>{ if(e.target===$("btOv")) closeBtSheet(); };
 $("btIdent").onclick=()=>{ send("IDENT"); closeBtSheet(); };
 $("btDisc").onclick=()=>{ closeBtSheet(); $("btnDisc").click(); };
-$("btDemoExit").onclick=()=>{ closeBtSheet(); exitDemo(); };
 $("btSwitch").onclick=()=>{
   closeBtSheet();
-  if(demoOn){ $("btnConnect").click(); return; }
   // Drop this link first; the chooser opens once the controller is gone.
   discNow();
   setTimeout(()=>connect(),400);
@@ -8588,16 +8771,30 @@ $("btnSupport").onclick=()=>{ supPreview(); supMsg(""); $("supOv").classList.rem
 $("supClose").onclick=()=>$("supOv").classList.add("hidden");
 $("supNames").onchange=supPreview;
 $("supDet").addEventListener("toggle",supPreview);
-$("supMail").onclick=()=>{
+$("supMail").onclick=async()=>{
   const r=supReport();
+  const sub=`JMB Lighting app support · app ${APP_VER}`+(kv.FW?` · fw ${kv.FW}`:"");
+  // iPhone app: Apple's mail sheet with the whole report attached (Jonathan 2026-12-18: the file "cant be added to the
+  // support email"). No account in Mail ("none") = the plain email below, in whatever mail app the phone uses.
+  if(NBLE() && NBLE().mail){
+    let how="none";
+    try{ how=await NBLE().mail({ to:SUP_TO, subject:sub, name:`jmb-support-${supStamp()}.txt`,
+           body:(r.feedback||"(no message)")+"\n\nThe status report is attached.\n",
+           blob:new Blob([JSON.stringify(r,null,2)],{type:"text/plain"}) }); }catch(_){}
+    if(how!=="none"){
+      supMsg({sent:"On its way. Thank you.", saved:"Saved in Mail's drafts, not sent yet.", cancelled:""}[how]
+             ?? `Mail couldn't send it. Use Share report file and send it to ${SUP_TO}.`, how==="failed");
+      return; }
+  }
   let rep=supAsText(r);
   // Mail apps cut long links short: keep the report part to what they all take.
   if(rep.length>4200) rep=rep.slice(0,4200)+"\n… (cut here — Share report file has the rest)";
   const body=(r.feedback||"(no message)")+"\n\n---- status report, please leave in place ----\n"+rep;
-  const sub=`JMB Lighting app support · app ${APP_VER}`+(kv.FW?` · fw ${kv.FW}`:"");
   try{
     location.href=`mailto:${SUP_TO}?subject=${encodeURIComponent(sub)}&body=${encodeURIComponent(body)}`;
-    supMsg(`Your mail app should open with the report ready to send. Nothing opened? Use Share report file and send it to ${SUP_TO}.`);
+    // iPhone with no account in Mail: Apple's Mail asks for one instead of opening the email (Jonathan's iPhone, 2026-12-18)
+    supMsg(NBLE() ? `Your email app should open with the report. If Mail asks for an account, this phone has none yet: add one and press Email support again, or send the report file to ${SUP_TO}.`
+                  : `Your mail app should open with the report ready to send. Nothing opened? Use Share report file and send it to ${SUP_TO}.`);
   }catch(e){ supMsg(`Couldn't open a mail app — use Share report file and send it to ${SUP_TO}.`,true); }
 };
 $("supFile").onclick=async()=>{
@@ -8605,17 +8802,19 @@ $("supFile").onclick=async()=>{
   // .txt on purpose: phones will share a text file but refuse a .json one.
   const blob=new Blob([JSON.stringify(r,null,2)],{type:"text/plain"});
   let file=null; try{ file=new File([blob],name,{type:"text/plain"}); }catch(_){}
-  if(file && navigator.canShare && navigator.canShare({files:[file]})){
+  if(file && !NBLE() && navigator.canShare && navigator.canShare({files:[file]})){
     try{
       await navigator.share({files:[file], title:"JMB Lighting support report",
                              text:`For ${SUP_TO}`+(r.feedback?"\n\n"+r.feedback:"")});
       supMsg(`Shared — send it to ${SUP_TO}.`); return;
     }catch(e){ if(e && e.name==="AbortError") return; }     // else fall back to a saved file
   }
-  const a=document.createElement("a");
-  a.href=URL.createObjectURL(blob); a.download=name; a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
-  supMsg(`Saved ${name} — attach it to an email to ${SUP_TO}.`);
+  let how; try{ how=await saveFile(blob,name); if(!how) return; }
+  catch(e){ supMsg("Couldn't save the report: "+(e&&e.message||e),true); return; }
+  // iPhone: say what was picked in the share sheet. Copy used to read "Shared" (Jonathan 2026-12-18).
+  supMsg(NBLE() ? (/Copy/.test(how) ? "Copied, not sent. " : /SaveToFiles/.test(how) ? "Saved in Files, not sent. " : "") +
+                  `It needs to go to ${SUP_TO}.`
+                : `Saved ${name} — attach it to an email to ${SUP_TO}.`);
 };
 
 // ---------- DEMO MODE ----------
@@ -8998,15 +9197,13 @@ $("plDel").onclick=async()=>{ if(plIdx<0) return;
   try{ sessionStorage.setItem("jmbPlanReopen","1"); }catch(_){}
   demoOn=false; exitDemo(); };                       // out of the removed unit, back to the list
 // Rig file and CSV
-function planDownload(name,text,type){
-  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type}));
-  a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }
+function planDownload(name,text,type){ return saveFile(new Blob([text],{type}),name)
+  .catch(e=>{ toast("Couldn't save: "+(e&&e.message||e)); return false; }); }
 const planSlug=()=>String(plan.name||"").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-|-$/g,"").toLowerCase()||"rig";
 $("plSave").onclick=()=>{ planSnap(); if(!plan.units.length){ toast("Nothing in the plan yet"); return; }
   // octet-stream so the browser keeps the .jmbrig name (as Export's .jmb)
   planDownload(`jmbrig-${planSlug()}.jmbrig`,JSON.stringify({app:"jmb-zone",kind:"rig",ver:1,saved:new Date().toISOString(),
-    name:plan.name,units:plan.units},null,2),"application/octet-stream");
-  toast("Rig file saved"); };
+    name:plan.name,units:plan.units},null,2),"application/octet-stream").then(ok=>{ if(ok) toast("Rig file saved"); }); };
 // Clear rig (Jonathan 2026-12-04: "our preproduction needs clear rig option"): an empty plan, kept on this phone as before
 $("plClear").onclick=async()=>{ planSnap(); if(!plan||!plan.units.length){ toast("The plan is already empty"); return; }
   const n=plan.units.length;
@@ -9018,7 +9215,7 @@ async function planReplaceOk(n){ return !plan || !plan.units.length ||
   await askConfirm(`The plan's ${plan.units.length} unit${plan.units.length>1?"s":""} give way to the ${n} in the file.`,{title:"Replace the plan?",ok:"Replace",danger:true}); }
 $("plOpen").onclick=()=>$("plFile").click();
 $("plFile").onchange=async ev=>{ const f=ev.target.files[0]; ev.target.value=""; if(!f) return;
-  let d; try{ d=JSON.parse(await f.text()); }catch(_){ d=null; }
+  let d; try{ d=JSON.parse(await pickedText(f)); }catch(_){ d=null; }
   const ok=d && d.app==="jmb-zone" && d.kind==="rig" && Array.isArray(d.units);
   const units=ok?d.units.filter(u=>u&&[1,4,8].includes(+u.type)&&u.set&&Array.isArray(u.set.ports)):[];
   if(!units.length){ toast("Not a JMB Lighting rig file"); return; }
@@ -9031,7 +9228,7 @@ $("plCsvOut").onclick=()=>{ planSnap(); if(!plan.units.length){ toast("Nothing i
   const q=s=>/[",\r\n]/.test(String(s))?`"${String(s).replace(/"/g,'""')}"`:String(s);
   const rows=[PLAN_CSV]; plan.units.forEach((u,i)=>(u.set.ports||[]).slice(0,u.type).forEach((t,k)=>rows.push(
     [i+1,u.type,plName(u),u.sn||"",+u.set.cid||0,k+1,+t.a||1,PERS_NAMES[+t.pe||0],t.l||""].map(q).join(","))));
-  planDownload(`jmbrig-${planSlug()}.csv`,rows.join("\r\n")+"\r\n","text/csv"); toast("CSV exported"); };
+  planDownload(`jmbrig-${planSlug()}.csv`,rows.join("\r\n")+"\r\n","text/csv").then(ok=>{ if(ok) toast("CSV exported"); }); };
 $("plCsvIn").onclick=()=>$("plCsvFile").click();
 $("plCsvFile").onchange=async ev=>{ const f=ev.target.files[0]; ev.target.value=""; if(!f) return;
   const split=s=>{ const o=[]; let c="",qt=false;
@@ -9166,6 +9363,7 @@ function docOpen(href,title){
 }
 function docClose(){ $("docOv").classList.add("hidden"); }
 $("docBack").onclick=docClose;
+if(NBLE()) document.querySelectorAll('a[href="./privacy.html"]').forEach(a=>{ a.dataset.doc="Privacy policy"; });
 document.querySelectorAll("a[data-doc]").forEach(a=>a.addEventListener("click",e=>{
   e.preventDefault(); docOpen(a.getAttribute("href"),a.dataset.doc); }));
 $("docFrame").addEventListener("load",()=>{
@@ -9178,12 +9376,14 @@ $("docFrame").addEventListener("load",()=>{
     if(pdf && !NBLE()) return;                         // the PDF button downloads, as it always has
     e.preventDefault();
     if(u.origin!==location.origin){ window.open(u.href,"_blank","noopener"); return; }   // the web, outside
-    if(!pdf && u.pathname===w.location.pathname){      // See also / contents: scroll, no history entry
+    if(pdf){ fetch(u.href).then(r=>r.blob()).then(b=>saveFile(b,u.pathname.split("/").pop()))
+               .catch(()=>toast("Couldn't open the PDF")); return; }     // the iPhone app: view, print or save it
+    if(u.pathname===w.location.pathname){      // See also / contents: scroll, no history entry
       const id=decodeURIComponent(u.hash.slice(1)), t=id && d.getElementById(id);
       if(t) t.scrollIntoView({block:"start"});
       return;
     }
-    w.location.replace(u.href);                        // another document (the iPhone app: the PDF too)
+    w.location.replace(u.href);                        // another document
   },true);
 });
 const BACK_POPS=[                       // topmost first: the pop-up, and how it closes itself
