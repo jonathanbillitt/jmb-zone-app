@@ -2142,7 +2142,7 @@ const FAULTS = [[0x01,"OCP"],[0x02,"TEMP"],[0x04,"TEMP B"],[0x08,"SHORT"],
 let dev=null, cmdChar=null, stateChar=null, authed=false, authTimer=null;
 // Bump on every deploy — shown in Setup, the fastest way to spot a stale
 // cached copy on a phone.
-const APP_VER="2026-12-18d.btbutton";
+const APP_VER="2026-12-18h.offdark";
 // Over-current ceiling in amps, from the controller's fitted-shunt key (SH):
 // 6.5 A on 10 mΩ boards (sense chain clips at 6.59 A), 6.75 A on 5 mΩ.
 function ocpCapA(){ return (typeof kv!=="undefined" && kv.SH==="5") ? 6.75 : 6.5; }
@@ -2782,6 +2782,11 @@ const zFxOn=p=>(zFxT[p] && Date.now()-zFxT[p]<4000) ? zFx[p]>0 : +((ports[p-1]||
 // The same for the dimmer: a DIM=30 sent just before the colour went black
 // was held as the state's older 80, and the colour came back at 80.
 const zDimNow=p=>(zDimT[p] && Date.now()-zDimT[p]<4000) ? zDim[p] : +((ports[p-1]||{}).D??100);
+// Off with a level kept (FW-128): D shows 0, DL above it. With DL at 0 too there is nothing to bring back.
+const zOff=p=>{ const m=ports[p-1]||{}; return +(m.DL||0)>0 && +(m.D??100)===0; };
+// What a hold keeps: the level itself, as holding an Off port's 0 brought the next colour up dark.
+// Our own DIM is newer than the state for a moment, as in zDimNow.
+const zDimKeep=p=>{ const dl=(ports[p-1]||{}).DL; return dl!=null && !(zDimT[p] && Date.now()-zDimT[p]<4000) ? +dl : zDimNow(p); };
 function zDimSent(ps,v){ const n=Date.now(); ps.forEach(p=>{ zDim[p]=v; zDimT[p]=n; }); }
 // The held dimmers outlive a reconnect and an app restart, per controller: the
 // unit still sits at 0,0,0 and dimmer 0, and a dimmer move with nothing held
@@ -2831,7 +2836,7 @@ function zeroGuard(s){
     list.forEach(p=>{
       const was=zFxOn(p); zFx[p]=v; zFxT[p]=Date.now();
       if(v>0){ if(zHeld[p]!=null){ post.push([p,zHeld[p]]); delete zHeld[p]; } }  // an effect outranks manual: light comes back
-      else if(was && zHeld[p]==null && zBlack(zPortCol(p))){ zHeld[p]=zDimNow(p); pre.push([p,0]); }
+      else if(was && zHeld[p]==null && zBlack(zPortCol(p))){ zHeld[p]=zDimKeep(p); pre.push([p,0]); }
     });
   }else{
     const rgb=key==="RGB" ? zRgb(m[4]) : null, one=key==="RGB" ? null : zInt(m[4]);
@@ -2841,7 +2846,7 @@ function zeroGuard(s){
       if(rgb){ c.R=rgb[0]; c.G=rgb[1]; c.B=rgb[2]; } else c[key]=one;
       zCol[p]=c;
       if(zFxOn(p)) return;                             // the effect owns the output
-      if(zBlack(c)){ if(zHeld[p]==null){ zHeld[p]=zDimNow(p); pre.push([p,0]); } }
+      if(zBlack(c)){ if(zHeld[p]==null){ zHeld[p]=zDimKeep(p); pre.push([p,0]); } }
       else if(zHeld[p]!=null){ post.push([p,zHeld[p]]); delete zHeld[p]; }
     });
   }
@@ -2873,8 +2878,8 @@ function zNote(s){
   });
   zSave(); zTouch=list;
 }
-// The dimmer a port shows: the held one while the app keeps it dark.
-const portDim=p=>zHeld[p]!=null ? zHeld[p] : zDimNow(p);
+// The dimmer a port shows: 0 while it is Off (FW-128), the held one while the app keeps it dark.
+const portDim=p=>zOff(p) ? 0 : zHeld[p]!=null ? zHeld[p] : zDimNow(p);
 // Everything that belongs to ONE controller. full = a new pick, which may be a
 // different unit (cards rebuilt); otherwise a reconnect to the same one, which
 // keeps its holds (zLoad brings them back after a new pick of the same name).
@@ -3257,10 +3262,16 @@ function onState(str){
       // A-F are valid key letters, so a greedy [A-Z]+ parsed "FA0" as key
       // "FA" and the LATCHED fault bit vanished from every badge (agent
       // review — safety-display bug).
-      const mm=f.match(/^(PW|OC|OT|PE|IA|IB|RX|CE|CV|TX|TO|EC|TS|OR|AT|GP|RL|PH|PF|KA|KB|TC|WH|AM|A|M|R|G|B|D|O|F|X|S|H|T)(-?[0-9A-F]+)$/);   // WH / AM = outputs 4 and 5 (five-channel firmware)
+      const mm=f.match(/^(PW|OC|OT|PE|IA|IB|RX|CE|CV|TX|TO|EC|TS|OR|AT|GP|RL|PH|PF|KA|KB|TC|WH|AM|DL|A|M|R|G|B|D|O|F|X|S|H|T)(-?[0-9A-F]+)$/);   // WH / AM = outputs 4 and 5 (five-channel firmware)
       if(mm) m[mm[1]] = mm[1]==="F" ? parseInt(mm[2],16) : +mm[2];
     }
+    const wasOff=zOff(idx+1);
     ports[idx]=Object.assign(ports[idx]||{},m);   // partial records merge
+    // DL = the Dimmer level itself, in every record from 3.4.4 (FW-128): D shows 0 while the port is Off, DL keeps
+    // the level. A record with no DL is older firmware (a roll back), so a DL left by the merge goes.
+    if("D" in m && !("DL" in m)) delete ports[idx].DL;
+    if(+m.D>0) colDark.delete(idx+1);              // raised, here or on the panel
+    if(!wasOff && zOff(idx+1)) colWentOff(idx+1);
     portSeen[idx]=Date.now();
     // Black-colour hold (zeroGuard): once our own sends have settled, the
     // unit's state is the truth again. A colour or dimmer set from elsewhere
@@ -3594,7 +3605,9 @@ function renderControl(){
     if(fresh("L")) paintLabel(p,m.L||"");
     faultChoreo(p, card, flt);
     if(!swOwned[p]){                         // the effect preview / a scene tween may own the swatch
-      const [cr,cg,cb]=swatchMix(m, m);
+      // Under a moving slider the finger is the truth: the state is still catching up, and painting it made the
+      // box jump back and forth (Jonathan 2026-12-18, iPhone).
+      const h=swHand[p], [cr,cg,cb]=swatchMix(m, h && Date.now()-h.at<HOT_MS ? h.lv : m);
       const sw=$("sw"+p);
       sw.style.background=`rgb(${cr},${cg},${cb})`;
       sw.style.boxShadow=(cr+cg+cb>40)?`0 0 14px rgba(${cr},${cg},${cb},.55)`:"none";
@@ -3944,6 +3957,7 @@ function buildCard(p){
     const m=ports[p-1]||{};
     if(!((m.X||0)>0)){        // with an effect running the sliders are trims: the
       const cur={}; for(const k of CH_KEYS){ const s=$(k.toLowerCase()+p); cur[k]=s?+s.value:(m[k]??0); }
+      swHand[p]={at:Date.now(), lv:cur};
       const [sr,sg,sb]=swatchMix(m, cur);                                        // owns the swatch
       $("sw"+p).style.background=`rgb(${sr},${sg},${sb})`;
     }
@@ -4658,8 +4672,15 @@ const colLast={};
 // its effect. Now the ports keep their own colours and effects; an idle port not yet in manual is put in
 // manual first (as ensureMan does on Control), one ALL.MAN when that is every port.
 let colManAll=0;
+// A colour picked here on a port that is Off stays dark until the Dimmer is raised (Jonathan 2026-12-18). Its
+// Dimmer goes to 0 ahead of everything else, so no light shows on the way; the Dim fader takes the port back.
+const colDark=new Set();
+function colWentOff(p){                       // Off from the panel: newer than any Dimmer sent here
+  delete zDimT[p];
+  if(activeTabName()==="colour" && colTargetList().includes(p) && colTargetList().every(zOff)){ col.dim=0; paintCols(); } }
 function pushDim(){
   const list=colTargetList();
+  list.forEach(p=>colDark.delete(p));
   const pm=p=>ports[p-1]||{};
   list.forEach(p=>{ hot[p+".D"]=Date.now(); });
   const need=list.filter(p=>!(+(pm(p).X||0)>0) && +(pm(p).M||0)!==1);
@@ -4690,16 +4711,21 @@ function pushColour(cid){
   // A port on Dim Snap / Dim Fade / Dim Random keeps its effect: the picker sets the colour it pulses
   // (FW-86), so those ports go port by port without the FX=0 / MAN=1 takeover.
   const dimFx=p=>FX_DIM.has(+((ports[p-1]||{}).X||0));
-  const mixed = (list.some(isCct) && list.some(p=>!isCct(p))) || list.some(dimFx) || kcAny;
+  // Not a port whose Dimmer was raised a moment ago: the state still says Off until it has caught up.
+  const newOff=list.filter(p=>zOff(p) && !colDark.has(p) && !(zDimT[p] && Date.now()-zDimT[p]<4000)); newOff.forEach(p=>colDark.add(p));
+  const lvl=p=>colDark.has(p)?0:col.dim;
+  const mixed = (list.some(isCct) && list.some(p=>!isCct(p))) || list.some(dimFx) || kcAny || list.some(p=>lvl(p)!==lvl(list[0]));
   if(colAllOn() && !mixed){
+    if(lvl(list[0])===0 && (!colEngaged.all || newOff.length)) send("ALL.DIM=0");
     if(!colEngaged.all){ send("ALL.FX=0"); send("ALL.MAN=1"); colEngaged.all=true; }
     if(list.length && isCct(list[0]))
       sendThrottled("all.RGB",`ALL.RGB=${mix.ww},${mix.cw},0`);
     else
       sendThrottled("all.RGB",`ALL.RGB=${pr},${pg},${pb}`);
-    sendThrottled("all.DIM",`ALL.DIM=${col.dim}`);
+    sendThrottled("all.DIM",`ALL.DIM=${lvl(list[0])}`);
   }else{
     list.forEach(p=>{
+      if(lvl(p)===0 && ((!colEngaged[p] && !dimFx(p)) || newOff.includes(p))) send(`P${p}.DIM=0`);
       if(!colEngaged[p] && !dimFx(p)){         // stomp: picker owns the port —
         send(`P${p}.FX=0`);                    // kill any running effect and
         send(`P${p}.MAN=1`);                   // take manual control
@@ -4707,7 +4733,7 @@ function pushColour(cid){
       }
       const v=look(p);                         // CW/WW port: G=cool, R=warm; else R, G, B (through any calibration)
       sendThrottled(p+".RGB",`P${p}.RGB=${v[0]},${v[1]},${v[2]}`);
-      sendThrottled(p+".DIM",`P${p}.DIM=${col.dim}`);
+      sendThrottled(p+".DIM",`P${p}.DIM=${lvl(p)}`);
     });
   }
   colWhiteOut(list);
@@ -4730,7 +4756,7 @@ function colWhiteOut(list){
 // fader (value × port dim) and normalise the chroma to full, so Dim is the
 // one and only brightness control from here on.
 function seedColour(){
-  const t=colTargetList()[0];
+  const tl=colTargetList(), t=tl.find(p=>!zOff(p))??tl[0];   // an Off port does not set the faders for the lit ones
   const m=t?ports[t-1]:null;
   const L=t?colLast[t]:null, near=(a,b)=>Math.abs((+a||0)-(+b||0))<=1;
   if(m && L && near(m.R,L.sent[0]) && near(m.G,L.sent[1]) && near(m.B,L.sent[2])){
@@ -5186,6 +5212,7 @@ function faultChoreo(key, card, flt){
 // When effects.h changes, change the matching case here.
 // Runs only while the Control tab is showing and the page is visible.
 const swOwned={};                       // swatches currently driven by a preview/tween
+const swHand={};                        // the levels under a moving colour slider, per port: painted until the state has caught up
 const fxSt={};
 function fxRand(s){ let x=s.rng; x^=x<<13; x>>>=0; x^=x>>>17; x^=x<<5; x>>>=0; s.rng=x||1; return s.rng; }
 function fxFrand(s){ return (fxRand(s)&0xFFFFFF)/16777215; }           // 0..1, as fx_frand
@@ -7278,12 +7305,12 @@ function renderOta(){
         : otaUpdateAvailable()
           ? "Available: "+otaManifest.version+" · build "+otaManifest.build
             +" · "+Math.round(otaManifest.size/1024)+" KB"
-            +(running ? " — this controller is running "+running+"."
+            +(running ? " — this controller is running "+(kv.FW?kv.FW+" (build "+running+")":running)+"."
                       : " — this controller predates build reporting.")
           : ctrlAhead()
             ? "This controller is ahead of the published firmware: it runs "+kv.FW+" (build "+running
               +"), the published one is "+otaManifest.version+". Nothing to install."
-          : "This controller is running the published build ("+otaManifest.build
+          : "This controller is running "+(kv.FW||otaManifest.version)+", the latest version (build "+otaManifest.build
             +")"+(portUpdateAvailable()?" — a newer port module image is available.":". Nothing to install.");
       { const blk=ok && otaSealBlock();
         if(blk){ hb.disabled=true; hb.textContent="Can't update over Bluetooth";
@@ -8015,7 +8042,7 @@ function kcShow(t){
   if(kv.DMX==="1" && !demoOn){ toast("Live DMX has this port: bring it up at the desk to read it."); return; }
   if(wbArmed){ clearInterval(wbKeep); wbKeep=null; send(`P${p}.WBP=0`); wbArmed=false; }   // one preview at a time
   if(!kcSaved || kcSaved.p!==p){ const m=ports[p-1]||{};
-    kcSaved={p, X:+(m.X||0), M:+(m.M??1), R:+(m.R||0), G:+(m.G||0), B:+(m.B||0), D:+(m.D??100)}; }
+    kcSaved={p, X:+(m.X||0), M:+(m.M??1), R:+(m.R||0), G:+(m.G||0), B:+(m.B||0), D:zHeld[p]!=null?zHeld[p]:zDimKeep(p)}; }
   const v=kcLook(p,kelvin2rgb(t),0);
   send(`P${p}.FX=0`); send(`P${p}.MAN=1`);
   send(`P${p}.RGB=${v[0]},${v[1]},${v[2]}`); send(`P${p}.DIM=${wbLevel()||50}`);
