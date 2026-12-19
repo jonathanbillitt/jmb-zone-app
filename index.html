@@ -240,8 +240,11 @@
   /* Universe viewer takes the whole screen while open — 512 cells need
      every pixel they can get on a phone. */
   #univWrap:not(.hidden) { position:fixed; inset:0; z-index:60;
-    background:var(--bg); padding:14px 14px 18px;
-    display:flex; flex-direction:column; }
+    background:var(--bg); display:flex; flex-direction:column;
+    /* clear of the iPhone's status bar and home bar: a tap under the status bar never reaches the page, so its
+       Close could not be pressed (Jonathan's recording for Apple, 2026-12-19). No insets on the web = as before. */
+    padding:calc(14px + env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+            max(18px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
   /* Reorganised analyser: a numbered per-channel meter grid — you read which
      channel is doing what straight off the grid, no tapping needed. Read-only;
      each cell is channel number, a live level bar, and the value. Scrolls. */
@@ -400,7 +403,7 @@
      lands under the phone's number pad and needs a scroll to reach Unlock. */
   #overlay, #cfOv, #btOv, #wbOv, #pwOv, #supOv, #pcOv, #cpOv, #fxOv, #fxpOv { position:fixed; inset:0; background:rgba(5,8,12,.82); display:flex;
              align-items:flex-start; justify-content:center; z-index:10;
-             padding-top:max(24px,6vh); overflow-y:auto; }
+             padding-top:max(24px,6vh,env(safe-area-inset-top)); overflow-y:auto; }
   #cfOv { z-index:12; }
   /* askConfirm picks (Apply's "what passes on", user 2026-11-30): a row each, the values it would
      set beside it (they wrap, never cut off), on by default; an unticked row dims. */
@@ -420,7 +423,7 @@
   #cfOv .ctlrow.stack button { flex:none; width:100%; white-space:nowrap; }
   /* Plan offline (2026-12-03): the plan list and Load from plan, as the port sheet's box. */
   #planOv, #lfpOv { position:fixed; inset:0; background:rgba(5,8,12,.82); display:flex; align-items:flex-start;
-                    justify-content:center; z-index:11; padding-top:max(24px,6vh); overflow-y:auto; }
+                    justify-content:center; z-index:11; padding-top:max(24px,6vh,env(safe-area-inset-top)); overflow-y:auto; }
   #planOv .box, #lfpOv .box { background:var(--card); border:1px solid var(--line); border-radius:16px;
                     width:min(400px,94vw); padding:20px; margin-bottom:24px; text-align:left; }
   #planOv .row label { width:auto; margin-right:10px; }
@@ -2142,7 +2145,7 @@ const FAULTS = [[0x01,"OCP"],[0x02,"TEMP"],[0x04,"TEMP B"],[0x08,"SHORT"],
 let dev=null, cmdChar=null, stateChar=null, authed=false, authTimer=null;
 // Bump on every deploy — shown in Setup, the fastest way to spot a stale
 // cached copy on a phone.
-const APP_VER="2026-12-18h.offdark";
+const APP_VER="2026-12-19a.closefix";
 // Over-current ceiling in amps, from the controller's fitted-shunt key (SH):
 // 6.5 A on 10 mΩ boards (sense chain clips at 6.59 A), 6.75 A on 5 mΩ.
 function ocpCapA(){ return (typeof kv!=="undefined" && kv.SH==="5") ? 6.75 : 6.5; }
