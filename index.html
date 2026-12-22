@@ -2155,7 +2155,7 @@ const FAULTS = [[0x01,"OCP"],[0x02,"TEMP"],[0x04,"TEMP B"],[0x08,"SHORT"],
 let dev=null, cmdChar=null, stateChar=null, authed=false, authTimer=null;
 // Bump on every deploy — shown in Setup, the fastest way to spot a stale
 // cached copy on a phone.
-const APP_VER="2026-12-21a.tmark";
+const APP_VER="2026-12-22a.backfix";
 // Over-current ceiling in amps, from the controller's fitted-shunt key (SH):
 // 6.5 A on 10 mΩ boards (sense chain clips at 6.59 A), 6.75 A on 5 mΩ.
 function ocpCapA(){ return (typeof kv!=="undefined" && kv.SH==="5") ? 6.75 : 6.5; }
@@ -2625,6 +2625,7 @@ async function connect(ports){
       // Connect just did nothing (app review 2026-10-29).
       if(/cancel/i.test((e&&(e.message||e.name))||String(e))) return;   // any shell's cancel, whatever it names it
       diagPush("ev","chooser failed: "+(e&&e.message||e));
+      if(NBLE() && NBLE().off){ hello("<b>Bluetooth is off.</b><div class='mini'>Turn it on, then tap your model again. Aeroplane mode can stay on.</div>"); return; }
       hello("<b>Bluetooth isn't available.</b><div class='mini'>Turn the phone's Bluetooth on"+
         " and allow Bluetooth for this app, then tap your model again.<br>("+esc(e&&e.message||e)+")</div>");
       return;
@@ -7119,7 +7120,8 @@ function settingsData(){
   return data;
 }
 // Every file the app saves goes through here. A browser downloads it; the iPhone app has no downloads, so
-// its share sheet opens (Save to Files, AirDrop, Mail). False = the sheet was closed without saving.
+// its share sheet opens (Save to Files, AirDrop, Mail); the Android app opens the phone's own Save window
+// (Jonathan 2026-12-22: Export "brings up ways to share instead of store"). False = closed without saving.
 async function saveFile(blob,name){
   if(NBLE() && NBLE().saveFile) return await NBLE().saveFile(blob,name);
   const a=document.createElement("a");
@@ -7149,7 +7151,10 @@ $("btnExport").onclick=async()=>{
 // iPhone (Jonathan 2026-12-18, "the file is greyed out and cant be selected"): its picker drops an ending it does not
 // know (.jmb, .jmbrig) and greys every file but .json. "application/octet-stream" is its word for any file, and unlike
 // an empty accept it goes straight to Files, with no photo or camera choice. What is inside the file decides, below.
-if(NBLE() || /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints>1))
+// The Android app (2026-12-21): its picker turns each accept word into one file type, and "application/octet-stream"
+// would hide .json; with no accept at all it offers every file.
+if(NBLE() && NBLE().platform==="android") ["impFile","plFile"].forEach(id=>$(id).removeAttribute("accept"));
+else if(NBLE() || /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints>1))
   ["impFile","plFile"].forEach(id=>{ $(id).accept="application/octet-stream"; });
 // Any file can be picked there, so one far too big to be ours (a film) is turned away unread.
 const pickedText=f=>f.size>4e6 ? Promise.reject(new Error("too big")) : f.text();
@@ -7158,10 +7163,11 @@ $("impFile").addEventListener("change",async ev=>{
   const f=ev.target.files[0]; ev.target.value="";
   if(!f) return;
   let data;
+  // name the file that was picked: a phone's list offers every file it has (Jonathan 2026-12-22)
+  const notOurs=()=>{ $("impStatus").textContent=`"${f.name}" is not a settings file. Pick one that starts with jmbset.`; };
   try{ data=JSON.parse(await pickedText(f)); if(!data) throw 0; }
-  catch(e){ $("impStatus").textContent="Not a valid settings file."; return; }
-  if(data.app!=="jmb-zone"||!Array.isArray(data.ports)){
-    $("impStatus").textContent="Not a JMB Lighting settings file."; return; }
+  catch(e){ notOurs(); return; }
+  if(data.app!=="jmb-zone"||!Array.isArray(data.ports)){ notOurs(); return; }
   const nsc=Array.isArray(data.scenes)?data.scenes.length:0;
   if(!await askConfirm(`${data.ports.length} ports`+(nsc?`, ${nsc} scenes`:"")+
               ` — overwrites current settings.`,
@@ -8814,7 +8820,7 @@ $("supDet").addEventListener("toggle",supPreview);
 $("supMail").onclick=async()=>{
   const r=supReport();
   const sub=`JMB Lighting app support · app ${APP_VER}`+(kv.FW?` · fw ${kv.FW}`:"");
-  // iPhone app: Apple's mail sheet with the whole report attached (Jonathan 2026-12-18: the file "cant be added to the
+  // Phone apps: Apple's mail sheet (iPhone) or the phone's email app (Android) with the whole report attached (Jonathan 2026-12-18: the file "cant be added to the
   // support email"). No account in Mail ("none") = the plain email below, in whatever mail app the phone uses.
   if(NBLE() && NBLE().mail){
     let how="none";
@@ -8822,7 +8828,8 @@ $("supMail").onclick=async()=>{
            body:(r.feedback||"(no message)")+"\n\nThe status report is attached.\n",
            blob:new Blob([JSON.stringify(r,null,2)],{type:"text/plain"}) }); }catch(_){}
     if(how!=="none"){
-      supMsg({sent:"On its way. Thank you.", saved:"Saved in Mail's drafts, not sent yet.", cancelled:""}[how]
+      supMsg({sent:"On its way. Thank you.", saved:"Saved in Mail's drafts, not sent yet.", cancelled:"",
+              opened:"Your email app has it, report attached: press Send there."}[how]   // Android: no word back on Send
              ?? `Mail couldn't send it. Use Share report file and send it to ${SUP_TO}.`, how==="failed");
       return; }
   }
@@ -8833,7 +8840,7 @@ $("supMail").onclick=async()=>{
   try{
     location.href=`mailto:${SUP_TO}?subject=${encodeURIComponent(sub)}&body=${encodeURIComponent(body)}`;
     // iPhone with no account in Mail: Apple's Mail asks for one instead of opening the email (Jonathan's iPhone, 2026-12-18)
-    supMsg(NBLE() ? `Your email app should open with the report. If Mail asks for an account, this phone has none yet: add one and press Email support again, or send the report file to ${SUP_TO}.`
+    supMsg(NBLE() && NBLE().platform!=="android" ? `Your email app should open with the report. If Mail asks for an account, this phone has none yet: add one and press Email support again, or send the report file to ${SUP_TO}.`
                   : `Your mail app should open with the report ready to send. Nothing opened? Use Share report file and send it to ${SUP_TO}.`);
   }catch(e){ supMsg(`Couldn't open a mail app — use Share report file and send it to ${SUP_TO}.`,true); }
 };
@@ -8849,7 +8856,7 @@ $("supFile").onclick=async()=>{
       supMsg(`Shared — send it to ${SUP_TO}.`); return;
     }catch(e){ if(e && e.name==="AbortError") return; }     // else fall back to a saved file
   }
-  let how; try{ how=await saveFile(blob,name); if(!how) return; }
+  let how; try{ how=await (NBLE() && NBLE().shareFile ? NBLE().shareFile(blob,name) : saveFile(blob,name)); if(!how) return; }
   catch(e){ supMsg("Couldn't save the report: "+(e&&e.message||e),true); return; }
   // iPhone: say what was picked in the share sheet. Copy used to read "Shared" (Jonathan 2026-12-18).
   supMsg(NBLE() ? (/Copy/.test(how) ? "Copied, not sent. " : /SaveToFiles/.test(how) ? "Saved in Files, not sent. " : "") +
@@ -9448,14 +9455,21 @@ function backPop(){ return BACK_POPS.find(([id])=>{ const e=$(id); return e && !
 function backWant(){ return !!backPop() || !!document.body.dataset.tab || busy || (bleConnected() && !authed); }
 let backSkip=false;                     // our own history.back() is in flight: never send a second
 let backArmT=0;                         // when Back on Control asked for a second Back to disconnect
+// The Android phone app asks jmbBack() on every Back and needs no history: Android may skip an entry the page
+// added without a tap, and the app closed instead of the Support pop-up (Jonathan 2026-12-22).
+const backAsk=!!NBLE() && NBLE().platform==="android";
 function backSync(){
-  if(backSkip) return;
+  if(backAsk || backSkip) return;
   const has=!!(history.state && history.state.jmbBack), want=backWant();
   if(want && !has) history.pushState({jmbBack:1},"");
   else if(!want && has){ backSkip=true; history.back(); }
 }
 addEventListener("popstate",()=>{
   if(backSkip){ backSkip=false; setTimeout(backSync,0); return; }
+  backStep(); setTimeout(backSync,0);
+});
+window.jmbBack=()=>{ if(!backWant()) return false; backStep(); return true; };   // false = nothing left to go back to: leave the app
+function backStep(){
   const p=backPop();
   if(p) p[1]();
   else if(document.body.dataset.tab && activeTabName()!=="control") selectTab("control");
@@ -9466,8 +9480,7 @@ addEventListener("popstate",()=>{
     else { backArmT=Date.now(); toast(demoOn?"Back again to leave the demo":"Back again to disconnect",2500); } }
   else if(busy){ connAbort=true; userDisc=true; connDrop(); hello(HELLO0); }   // the unit list or Connecting: cancel, stay
   else if(bleConnected() && !authed) $("pinCancel").onclick();                // Unlocking: as the PIN box's Disconnect
-  setTimeout(backSync,0);
-});
+}
 { const mo=new MutationObserver(()=>backSync());
   BACK_POPS.forEach(([id])=>{ const e=$(id); if(e) mo.observe(e,{attributes:true,attributeFilter:["class"]}); });
   mo.observe(document.body,{attributes:true,attributeFilter:["data-tab"]});
