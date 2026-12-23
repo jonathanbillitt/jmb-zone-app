@@ -1369,13 +1369,15 @@ fixture the two match. If they differ by more than 1.5 A for about a second (lon
 frequencies), with more than 0.5 A flowing, some current is finding another way home, and the port latches at
 once: its outputs and its 24 V go off, with no retries.</dd>
 <dt>What it's for</dt>
-<dd>Catching a chafed or pinched cable, a fixture shorting to a metal frame or the case, or a lead touching the
-chassis, before it heats a cable or livens metalwork. Over-current can't see these: the total can still look
-normal.</dd>
+<dd>Can catch current escaping to metal, more than 1.5 A for about a second: a fixture shorting to a metal frame or the
+case, or a damaged cable touching the chassis. Over-current can't see these: the total can still look normal.</dd>
 <dt>Good to know</dt>
 <dd>Find the leak before you clear it: unplug the fixture, then check its cable and body for damage or a bare lead
 touching metal. <a href="#clear-fault">Clear fault &amp; re-enable</a> re-arms the port, and it latches again if the leak is
-still there. Loads under 0.5 A never trip it.</dd>
+still there. Loads under 0.5 A never trip it.
+<strong>It can't see a small leak from + to a colour wire</strong>, in a pinched cable or damaged strip for example: that looks
+like normal load until the port's total passes its <a href="#limit">Limit</a>. Set the Limit to the run, and check strip and
+cables before use.</dd>
 <dt>See also</dt>
 <dd><a href="#clear-fault">Clear fault &amp; re-enable</a> · <a href="#wiring-fault">Wiring fault</a></dd>
 </dl></div>
@@ -1398,7 +1400,7 @@ the outputs come back on.</dd>
 sharing a terminal: the port is <strong>inhibited</strong> and both the panel and the app name the pair (<em>P1 WIRE R+B</em> means
 the blue load is on the red terminal).</dd>
 <dt>What it's for</dt>
-<dd>The one wiring mistake the port's own protection cannot see: the current still leaves and returns through the same
+<dd>A wiring mistake the port's own protection cannot see: the current still leaves and returns through the same
 loop, so over-current and ground-leak detection are both satisfied while one output quietly carries two channels'
 worth.</dd>
 <dt>Good to know</dt>
