@@ -660,7 +660,7 @@ Diagnostics scan is greyed. On, the controller is a full E1.20 responder.</dd>
 </tr>
 <tr>
 <td>Sensors</td>
-<td>Per-port temperature and current as E1.20 sensors on the root device ("Port 1 Temp", "Port 1 Current", …), so any RDM console reads fixture health live</td>
+<td>Per-port temperature and current as E1.20 sensors on the root device ("Port 1 Temp", "Port 1 Current", …), so any RDM console reads each port's health live</td>
 </tr>
 </tbody>
 </table>
@@ -1417,7 +1417,10 @@ reported but never inhibits a port — a tuneable-white fixture legitimately has
 <dd>Before a port reaches its Trip temperature, it dims the output smoothly over the last 10 °C, down to about 30 %
 of the level, and brings it back up as the port cools. At the Trip it latches <em>TEMP</em> (dark). On by default.</dd>
 <dt>What it's for</dt>
-<dd>A hot fixture <em>rides through</em> instead of hard-latching mid-show. The latch stays as the real-fault backstop.</dd>
+<dd>A hot controller <em>rides through</em> instead of hard-latching mid-show. The latch stays as the real-fault backstop.</dd>
+<dt>Good to know</dt>
+<dd>The sensors are on the port's own board. <strong>Nothing measures the strip's temperature</strong>: strip that is coiled, covered
+or badly joined can overheat while the current looks normal.</dd>
 <dt>See also</dt>
 <dd><a href="#trip">Trip</a> · <a href="#current-fold">Current Fold</a></dd>
 </dl></div>
